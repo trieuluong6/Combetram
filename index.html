@@ -22,7 +22,7 @@
     html.paper-flip-pending .flip-clock-container > .flip-unit,
     html.paper-flip-pending .flip-clock-container > .flip-colon { visibility: hidden !important; }
     </style>
-    <link rel="stylesheet" href="style.css?v=modern-glass-v2">
+    <link rel="stylesheet" href="style.css?v=fb-inspector-v3">
     <script>window.__paperFlipFailsafe = setTimeout(() => document.documentElement.classList.remove('paper-flip-pending'), 3000);</script>
 </head>
 <body>
@@ -62,8 +62,8 @@
 
     <div class="header-center">
         <div class="status-container">
-            <div id="crowd-status" class="status-badge status-empty" role="status" aria-live="polite">
-                <span id="crowd-icon" class="status-beacon" aria-hidden="true"></span>
+            <div id="crowd-status" class="status-badge status-empty">
+                <span id="crowd-icon">🟢</span>
                 <span id="crowd-text">Vắng khách</span>
             </div>
         </div>
@@ -383,6 +383,6 @@
 
 <div id="app-toast-container" class="app-toast-container" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=modern-glass-v2"></script>
+<script type="module" src="app.js?v=fb-inspector-v6"></script>
 </body>
 </html>

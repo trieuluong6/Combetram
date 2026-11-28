@@ -3822,13 +3822,12 @@ function renderCrowdStatus() {
     const crowdTxt = document.getElementById('crowd-text');
     const crowdIcon = document.getElementById('crowd-icon');
     if (crowdEl && crowdTxt && crowdIcon) {
-        crowdIcon.textContent = '';
         if (activeTablesCount <= 3) {
-            crowdEl.className = 'status-badge status-empty'; crowdTxt.textContent = 'Vắng khách';
+            crowdEl.className = 'status-badge status-empty'; crowdTxt.textContent = 'Vắng khách'; crowdIcon.textContent = '🟢';
         } else if (activeTablesCount <= 6) {
-            crowdEl.className = 'status-badge status-normal'; crowdTxt.textContent = 'Bình thường';
+            crowdEl.className = 'status-badge status-normal'; crowdTxt.textContent = 'Bình thường'; crowdIcon.textContent = '🟡';
         } else {
-            crowdEl.className = 'status-badge status-crowded'; crowdTxt.textContent = 'ĐÔNG KHÁCH';
+            crowdEl.className = 'status-badge status-crowded'; crowdTxt.textContent = 'ĐÔNG KHÁCH'; crowdIcon.textContent = '🚨';
         }
     }
 }
