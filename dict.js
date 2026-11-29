@@ -1,5 +1,3 @@
-// dict-v13.js — Chuẩn hóa ngữ pháp, văn phong bản xứ & quy chuẩn tôn giáo (24 ngôn ngữ/vùng miền)
-
 const viItems = {
   1: "Cơm sườn + trứng",
   2: "Cơm gà xé",
@@ -730,6 +728,7 @@ export const dict = {
       2: "Reis mit gezupftem Hühnerfleisch",
       3: "Reis mit knuspriger Hühnerkeule in Fischsaucen-Glasur",
       5: "Reis mit krosser Hühnerkeule",
+      6: "Gebratenes Rind mit Gemüse und Reis",
       7: "Gebratene Nudeln mit Rind",
       9: "Gebratene Glasnudeln mit Rind",
       11: "Glasnudelsuppe mit Huhn",
@@ -737,7 +736,8 @@ export const dict = {
       25: "Extra: Gegrilltes Schweinskotelett",
       26: "Extra: Knusprige Hühnerkeule in Fischsaucen-Glasur",
       27: "Extra: Gezupftes Hühnerfleisch",
-      28: "Extra: Krosse Hühnerkeule"
+      28: "Extra: Krosse Hühnerkeule",
+      41: "Extra: Gebratenes Rind mit Gemüse"
     }
   },
 
@@ -775,7 +775,7 @@ export const dict = {
       28: "加脆皮炸雞腿",
       29: "各式軟性飲料",
       30: "紅牛 (Red Bull)",
-      31: "瓶裝純水",
+      31: "瓶裝水",
       32: "天然礦泉水",
       33: "新鮮椰子（整顆）",
       34: "鮮榨柳橙汁",
@@ -796,7 +796,11 @@ export const dict = {
     total: "TOTAL",
     items: {
       ...enItems,
+      1: "Grilled pork chop & fried egg with rice",
       2: "Shredded chicken rice",
+      3: "Crispy fish-sauce glazed chicken thigh with rice",
+      5: "Crispy-skin chicken thigh with rice",
+      6: "Stir-fried beef & vegetables with rice",
       14: "Clam porridge",
       15: "Beef porridge",
       18: "Steamed prawns",
@@ -817,7 +821,7 @@ export const dict = {
       2: "Nasi ayam suwir",
       3: "Nasi paha ayam goreng renyah saus ikan",
       4: "Nasi goreng seafood",
-      5: "Nasi paha ayam goreng renyah",
+      5: "Nasi paha ayam goreng kulit renyah",
       6: "Tumis daging sapi & sayuran dengan nasi",
       7: "Mi goreng daging sapi",
       8: "Mi goreng seafood",
@@ -840,7 +844,7 @@ export const dict = {
       25: "Ekstra: Daging babi panggang (pork chop) [Mengandung Babi / Non-Halal]",
       26: "Ekstra: Paha ayam goreng renyah saus ikan",
       27: "Ekstra: Ayam suwir",
-      28: "Ekstra: Paha ayam goreng renyah",
+      28: "Ekstra: Paha ayam goreng kulit renyah",
       29: "Aneka minuman ringan",
       30: "Red Bull (Kratingdaeng)",
       31: "Air minum dalam kemasan",
@@ -867,7 +871,7 @@ export const dict = {
       2: "Nasi ayam carik",
       3: "Nasi paha ayam goreng rangup bersalut sos ikan",
       4: "Nasi goreng makanan laut",
-      5: "Nasi paha ayam goreng rangup",
+      5: "Nasi paha ayam goreng kulit rangup",
       6: "Daging lembu goreng kilas dengan sayur dan nasi",
       7: "Mi goreng daging lembu",
       8: "Mi goreng makanan laut",
@@ -890,7 +894,7 @@ export const dict = {
       25: "Tambah: Daging khinzir panggang (pork chop) [Non-Halal]",
       26: "Tambah: Paha ayam goreng rangup bersalut sos ikan",
       27: "Tambah: Ayam carik",
-      28: "Tambah: Paha ayam goreng rangup",
+      28: "Tambah: Paha ayam goreng kulit rangup",
       29: "Pelbagai minuman ringan",
       30: "Red Bull",
       31: "Air minuman botol",
