@@ -1,4 +1,4 @@
-// dict-v12.js — Chuẩn hóa ngữ pháp, văn phong bản xứ & quy chuẩn tôn giáo (24 ngôn ngữ/vùng miền)
+// dict-v13.js — Chuẩn hóa ngữ pháp, văn phong bản xứ & quy chuẩn tôn giáo (24 ngôn ngữ/vùng miền)
 
 const viItems = {
   1: "Cơm sườn + trứng",
@@ -1070,6 +1070,13 @@ export const dict = {
     total: "TOTAL",
     items: {
       ...enItems,
+      1: "Grilled pork chop & fried egg with rice",
+      2: "Shredded chicken with rice",
+      3: "Crispy fish-sauce glazed chicken thigh with rice",
+      5: "Crispy-skin chicken thigh with rice",
+      6: "Stir-fried beef & vegetables with rice",
+      18: "Steamed prawns",
+      19: "Crispy fish-sauce glazed prawns",
       23: "Extra: Ampalaya (bitter gourd) soup",
       24: "Crispy Vietnamese pork spring roll (1 pc)",
       31: "Bottled purified water",
