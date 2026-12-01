@@ -3813,6 +3813,7 @@ function renderTable(tableId, now = getServerNow()) {
     }
 }
 
+let lastCrowdStateKey = null;
 function renderCrowdStatus() {
     let activeTablesCount = 0;
     for (let i = 1; i <= 9; i++) {
@@ -3821,15 +3822,21 @@ function renderCrowdStatus() {
     const crowdEl = document.getElementById('crowd-status');
     const crowdTxt = document.getElementById('crowd-text');
     const crowdIcon = document.getElementById('crowd-icon');
-    if (crowdEl && crowdTxt && crowdIcon) {
-        if (activeTablesCount <= 3) {
-            crowdEl.className = 'status-badge status-empty'; crowdTxt.textContent = 'Vắng khách'; crowdIcon.textContent = '🟢';
-        } else if (activeTablesCount <= 6) {
-            crowdEl.className = 'status-badge status-normal'; crowdTxt.textContent = 'Bình thường'; crowdIcon.textContent = '🟡';
-        } else {
-            crowdEl.className = 'status-badge status-crowded'; crowdTxt.textContent = 'ĐÔNG KHÁCH'; crowdIcon.textContent = '🚨';
-        }
-    }
+    if (!crowdEl || !crowdTxt || !crowdIcon) return;
+
+    const nextState = activeTablesCount <= 3
+        ? { key: 'empty', cls: 'status-badge status-empty', text: 'Vắng khách', icon: '🟢' }
+        : activeTablesCount <= 6
+            ? { key: 'normal', cls: 'status-badge status-normal', text: 'Bình thường', icon: '🟡' }
+            : { key: 'crowded', cls: 'status-badge status-crowded', text: 'ĐÔNG KHÁCH', icon: '🚨' };
+
+    if (lastCrowdStateKey === nextState.key) return;
+    lastCrowdStateKey = nextState.key;
+
+    const preserveSingleFold = crowdEl.classList.contains('single-fold-active');
+    crowdEl.className = preserveSingleFold ? `${nextState.cls} single-fold-active` : nextState.cls;
+    crowdTxt.textContent = nextState.text;
+    crowdIcon.textContent = nextState.icon;
 }
 
 function refresh(tableIds = null, updateCurrentOrder = true) {
