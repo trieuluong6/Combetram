@@ -228,9 +228,16 @@ body.dark-mode #offline-badge {
     .header-title .signboard-seal svg { width: 10.5px; height: 10.5px; }
 }
 
-/* TRẠNG THÁI KHÁCH (GPU-composited transform + opacity) */
+/* TRẠNG THÁI KHÁCH: Sóng đồng tâm tỏa từ tâm ra mịn mượt (100% GPU transform3d + opacity) */
 .status-container { display: flex; justify-content: center; margin-bottom: 5px; }
 .status-badge {
+    --ripple-duration: 3s;
+    --ripple-delay: -1.5s;
+    --icon-beat-duration: 3s;
+    --ripple-border: rgba(22, 163, 74, 0.62);
+    --ripple-fill-inner: rgba(34, 197, 94, 0.08);
+    --ripple-fill-outer: rgba(34, 197, 94, 0.22);
+
     background: var(--bg-card);
     padding: 4px 14px;
     border-radius: 20px;
@@ -242,48 +249,20 @@ body.dark-mode #offline-badge {
     box-shadow: 0 2px 6px var(--shadow-card);
     border: 2px solid var(--border-soft);
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     isolation: isolate;
     text-transform: uppercase;
-    transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+    transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
 }
 .status-badge span { position: relative; z-index: 3; }
 @keyframes pulse-status-gpu {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.56; transform: scale(0.97); }
 }
-.status-empty { color: #2e7d32; border-color: #a5d6a7; background: #e8f5e9; animation: pulse-status-gpu 2.5s infinite ease-in-out; }
-.status-normal { color: #e65100; border-color: #ffcc80; background: #fff3e0; animation: pulse-status-gpu 1.3s infinite ease-in-out; }
-body.dark-mode .status-empty { background: rgba(46,125,50,0.18); color: #81c784; border-color: rgba(129,199,132,0.4); }
-body.dark-mode .status-normal { background: rgba(230,81,0,0.18); color: #ffb74d; border-color: rgba(255,183,77,0.4); }
 
-/* Trạng thái ĐÔNG KHÁCH: Sóng đồng tâm tỏa từ tâm huy hiệu (100% GPU transform + opacity) */
-.status-crowded {
-    color: #ffffff;
-    border-color: rgba(255, 138, 128, 0.85);
-    background: radial-gradient(circle at 50% 50%, #ff5252 0%, #e53935 56%, #b71c1c 100%);
-    box-shadow:
-        0 2px 10px rgba(211, 47, 47, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.34);
-    text-shadow: 0 1px 2px rgba(127, 29, 29, 0.55);
-    overflow: visible;
-    animation: none;
-}
-body.dark-mode .status-crowded {
-    border-color: rgba(255, 138, 128, 0.72);
-    background: radial-gradient(circle at 50% 50%, #ff5252 0%, #d32f2f 58%, #8e1818 100%);
-    box-shadow:
-        0 2px 12px rgba(239, 68, 68, 0.44),
-        inset 0 1px 0 rgba(255, 224, 224, 0.28);
-}
-.status-crowded #crowd-icon {
-    display: inline-block;
-    transform-origin: center;
-    will-change: transform;
-    animation: crowd-epicenter-beat 1.9s ease-in-out infinite;
-}
-.status-crowded::before,
-.status-crowded::after {
+/* 2 vòng sóng đồng tâm dùng chung cho cả 3 trạng thái (zero layout reflow) */
+.status-badge::before,
+.status-badge::after {
     content: "";
     position: absolute;
     top: 50%;
@@ -291,56 +270,140 @@ body.dark-mode .status-crowded {
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    border: 1.5px solid rgba(239, 68, 68, 0.72);
+    border: 1.5px solid var(--ripple-border);
     background: radial-gradient(
         ellipse at 50% 50%,
-        rgba(239, 68, 68, 0.12) 0%,
-        rgba(239, 68, 68, 0.26) 76%,
-        rgba(239, 68, 68, 0) 100%
+        var(--ripple-fill-inner) 0%,
+        var(--ripple-fill-outer) 74%,
+        transparent 100%
     );
-    transform: translate(-50%, -50%) scale(0.92, 0.90);
+    transform: translate3d(-50%, -50%, 0) scale(0.92, 0.90);
     transform-origin: center;
     opacity: 0;
     pointer-events: none;
     will-change: transform, opacity;
-    animation: crowd-center-ripple 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+    animation: crowd-center-ripple var(--ripple-duration) cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
     z-index: -1;
 }
-.status-crowded::after {
-    animation-delay: -0.95s;
+.status-badge::after {
+    animation-delay: var(--ripple-delay);
 }
-body.dark-mode .status-crowded::before,
-body.dark-mode .status-crowded::after {
-    border-color: rgba(248, 113, 113, 0.76);
-    background: radial-gradient(
-        ellipse at 50% 50%,
-        rgba(248, 113, 113, 0.14) 0%,
-        rgba(239, 68, 68, 0.30) 76%,
-        rgba(239, 68, 68, 0) 100%
-    );
+.status-badge #crowd-icon {
+    display: inline-block;
+    transform-origin: center;
+    will-change: transform;
+    animation: crowd-epicenter-beat var(--icon-beat-duration) ease-in-out infinite;
 }
-.status-crowded.single-fold-active::before,
-.status-crowded.single-fold-active::after,
-.status-crowded.single-fold-active #crowd-icon {
+
+/* 1. VẮNG KHÁCH: Xanh lá — 3s tỏa 1 lần */
+.status-empty {
+    --ripple-duration: 3s;
+    --ripple-delay: -1.5s;
+    --icon-beat-duration: 3s;
+    --ripple-border: rgba(22, 163, 74, 0.62);
+    --ripple-fill-inner: rgba(34, 197, 94, 0.08);
+    --ripple-fill-outer: rgba(34, 197, 94, 0.22);
+
+    color: #1b5e20;
+    border-color: rgba(46, 125, 50, 0.55);
+    background: radial-gradient(circle at 50% 50%, #f1f8f2 0%, #dcfce7 62%, #bbf7d0 100%);
+    box-shadow:
+        0 2px 8px rgba(22, 163, 74, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+body.dark-mode .status-empty {
+    --ripple-border: rgba(74, 222, 128, 0.66);
+    --ripple-fill-inner: rgba(74, 222, 128, 0.10);
+    --ripple-fill-outer: rgba(34, 197, 94, 0.24);
+
+    color: #86efac;
+    border-color: rgba(74, 222, 128, 0.52);
+    background: radial-gradient(circle at 50% 50%, rgba(22, 101, 52, 0.52) 0%, rgba(20, 83, 45, 0.40) 64%, rgba(15, 61, 34, 0.34) 100%);
+    box-shadow:
+        0 2px 10px rgba(34, 197, 94, 0.22),
+        inset 0 1px 0 rgba(187, 247, 208, 0.16);
+}
+
+/* 2. BÌNH THƯỜNG: Vàng cam — 2s tỏa 1 lần */
+.status-normal {
+    --ripple-duration: 2s;
+    --ripple-delay: -1s;
+    --icon-beat-duration: 2s;
+    --ripple-border: rgba(245, 158, 11, 0.70);
+    --ripple-fill-inner: rgba(245, 158, 11, 0.10);
+    --ripple-fill-outer: rgba(251, 191, 36, 0.25);
+
+    color: #9a3412;
+    border-color: rgba(245, 158, 11, 0.68);
+    background: radial-gradient(circle at 50% 50%, #fffbeb 0%, #fef3c7 60%, #fde68a 100%);
+    box-shadow:
+        0 2px 9px rgba(245, 158, 11, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.80);
+}
+body.dark-mode .status-normal {
+    --ripple-border: rgba(251, 191, 36, 0.70);
+    --ripple-fill-inner: rgba(251, 191, 36, 0.11);
+    --ripple-fill-outer: rgba(245, 158, 11, 0.26);
+
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.56);
+    background: radial-gradient(circle at 50% 50%, rgba(146, 64, 14, 0.52) 0%, rgba(120, 53, 15, 0.40) 64%, rgba(92, 40, 12, 0.34) 100%);
+    box-shadow:
+        0 2px 10px rgba(245, 158, 11, 0.24),
+        inset 0 1px 0 rgba(254, 243, 199, 0.16);
+}
+
+/* 3. ĐÔNG KHÁCH: Đỏ cảnh báo — 1s tỏa 1 lần */
+.status-crowded {
+    --ripple-duration: 1s;
+    --ripple-delay: -0.5s;
+    --icon-beat-duration: 1s;
+    --ripple-border: rgba(239, 68, 68, 0.78);
+    --ripple-fill-inner: rgba(239, 68, 68, 0.14);
+    --ripple-fill-outer: rgba(239, 68, 68, 0.30);
+
+    color: #ffffff;
+    border-color: rgba(255, 138, 128, 0.85);
+    background: radial-gradient(circle at 50% 50%, #ff5252 0%, #e53935 56%, #b71c1c 100%);
+    box-shadow:
+        0 2px 10px rgba(211, 47, 47, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    text-shadow: 0 1px 2px rgba(127, 29, 29, 0.55);
+}
+body.dark-mode .status-crowded {
+    --ripple-border: rgba(248, 113, 113, 0.80);
+    --ripple-fill-inner: rgba(248, 113, 113, 0.16);
+    --ripple-fill-outer: rgba(239, 68, 68, 0.32);
+
+    border-color: rgba(255, 138, 128, 0.72);
+    background: radial-gradient(circle at 50% 50%, #ff5252 0%, #d32f2f 58%, #8e1818 100%);
+    box-shadow:
+        0 2px 12px rgba(239, 68, 68, 0.44),
+        inset 0 1px 0 rgba(255, 224, 224, 0.28);
+}
+
+.status-badge.single-fold-active::before,
+.status-badge.single-fold-active::after,
+.status-badge.single-fold-active #crowd-icon {
     animation: none !important;
     opacity: 0 !important;
 }
 @keyframes crowd-center-ripple {
     0% {
-        transform: translate(-50%, -50%) scale(0.92, 0.90);
-        opacity: 0.88;
+        transform: translate3d(-50%, -50%, 0) scale(0.92, 0.90);
+        opacity: 0.86;
     }
-    70% {
+    68% {
         opacity: 0.24;
     }
     100% {
-        transform: translate(-50%, -50%) scale(1.26, 1.62);
+        transform: translate3d(-50%, -50%, 0) scale(1.23, 1.58);
         opacity: 0;
     }
 }
 @keyframes crowd-epicenter-beat {
     0%, 100% { transform: scale(1); }
-    24%      { transform: scale(1.16); }
+    24%      { transform: scale(1.14); }
     48%      { transform: scale(0.98); }
 }
 
@@ -1984,11 +2047,9 @@ body.dark-mode .remote-paying-banner {
 }
 
 /* Tạm dừng animation nền khi ẩn tab để tiết kiệm pin */
-body.tab-hidden .status-empty,
-body.tab-hidden .status-normal,
-body.tab-hidden .status-crowded::before,
-body.tab-hidden .status-crowded::after,
-body.tab-hidden .status-crowded #crowd-icon,
+body.tab-hidden .status-badge::before,
+body.tab-hidden .status-badge::after,
+body.tab-hidden .status-badge #crowd-icon,
 body.tab-hidden .online-dot,
 body.tab-hidden .wi-spin,
 body.tab-hidden .wi-pulse,
@@ -2016,11 +2077,9 @@ body.tab-hidden .mini-cart-arrow {
 
 @media (prefers-reduced-motion: reduce) {
     #paper-flip-overlay { display: none; }
-    .status-empty,
-    .status-normal,
-    .status-crowded::before,
-    .status-crowded::after,
-    .status-crowded #crowd-icon,
+    .status-badge::before,
+    .status-badge::after,
+    .status-badge #crowd-icon,
     .table-card.is-locked .table-badge::before,
     .table-card.is-locked::before {
         animation: none !important;
