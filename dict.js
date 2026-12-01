@@ -1,49 +1,3 @@
-const viItems = {
-  1: "Cơm sườn nướng trứng ốp la",
-  2: "Cơm gà xé",
-  3: "Cơm đùi gà chiên mắm",
-  4: "Cơm chiên hải sản",
-  5: "Cơm đùi gà xối mỡ",
-  6: "Cơm bò xào rau củ",
-  7: "Mì xào bò",
-  8: "Mì xào hải sản",
-  9: "Miến xào bò",
-  10: "Miến xào hải sản",
-  11: "Miến gà",
-  12: "Miến bò",
-  13: "Miến hải sản",
-  14: "Cháo nghêu",
-  15: "Cháo bò",
-  16: "Nghêu hấp",
-  17: "Nghêu xào",
-  18: "Tôm hấp",
-  19: "Tôm chiên mắm",
-  20: "Mực hấp",
-  21: "Mực chiên mắm",
-  22: "Trứng ốp la thêm",
-  23: "Canh khổ qua thêm",
-  24: "Chả giò thịt heo (1 cuốn)",
-  25: "Sườn nướng thêm",
-  26: "Đùi gà chiên mắm thêm",
-  27: "Gà xé thêm",
-  28: "Đùi gà xối mỡ thêm",
-  29: "Nước ngọt các loại",
-  30: "Bò húc",
-  31: "Nước suối",
-  32: "Nước khoáng lạt",
-  33: "Nước dừa trái",
-  34: "Nước cam tươi",
-  35: "Larue",
-  36: "Huda",
-  37: "Saigon",
-  38: "Tiger",
-  39: "Heineken",
-  40: "Cơm thêm",
-  41: "Bò xào rau củ thêm",
-  42: "Dĩa rau xào thêm (nhỏ)",
-  43: "Dĩa rau xào thêm (lớn)"
-};
-
 const enItems = {
   1: "Grilled pork chop & fried egg with rice",
   2: "Shredded chicken with rice",
@@ -186,7 +140,7 @@ export const dict = {
   vi: {
     flag: "🇻🇳",
     total: "TỔNG",
-    items: viItems
+    items: {}
   },
   en: {
     flag: "🇺🇸",
