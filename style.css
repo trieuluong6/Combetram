@@ -600,14 +600,7 @@ body.dark-mode .card-flip-wing-back { background: linear-gradient(180deg, #140d0
 .tables-container.is-loading .table-card { cursor: progress; }
 .tables-container.is-loading .table-card:active { transform: scale(0.988); }
 .table-card.is-loading-tap {
-    animation: loadingTapShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97);
     border-color: var(--warning-orange);
-}
-@keyframes loadingTapShake {
-    0%, 100% { transform: translateX(0); }
-    22%      { transform: translateX(-3px); }
-    48%      { transform: translateX(3px); }
-    74%      { transform: translateX(-2px); }
 }
 
 .table-card {
@@ -1078,18 +1071,8 @@ body.dark-mode .table-card.is-locked.flash-sub::after {
 }
 
 /* Hiệu ứng cảnh báo nhấp nháy khi thanh toán bị hoàn tác do lỗi mạng / xung đột */
-@keyframes pulse-table-error {
-    0%, 100% {
-        border-color: #ef4444 !important;
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.34), 0 6px 16px rgba(220, 38, 38, 0.25) !important;
-    }
-    50% {
-        border-color: #f97316 !important;
-        box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.16), 0 2px 8px rgba(220, 38, 38, 0.12) !important;
-    }
-}
 .table-card.flash-error {
-    animation: pulse-table-error 0.65s ease-in-out 3 !important;
+    border-color: #ef4444 !important;
     z-index: 25;
 }
 .table-card.is-locked.flash-error::after {
@@ -1163,12 +1146,6 @@ body.dark-mode .qty-1, body.dark-mode .qty-2, body.dark-mode .qty-3, body.dark-m
 .btn-sub { background: var(--bg-btn-sub); color: var(--text-muted); }
 .btn-sub.is-zero { opacity: 0.35; cursor: default; }
 .btn-sub.is-zero:active { transform: none; }
-@keyframes shakeZeroBtn {
-    0%, 100% { transform: translateX(0); }
-    25%      { transform: translateX(-3px); }
-    65%      { transform: translateX(3px); }
-}
-.btn-sub.is-shake-zero { animation: shakeZeroBtn 0.24s ease; }
 .btn-add { background: #e8f5e9; color: var(--success-green); }
 body.dark-mode .btn-add { background: #1f3a23; color: #81c784; }
 .qty-num { width: 25px; text-align: center; font-weight: bold; font-size: 1.1em; display: inline-block; color: var(--text-main); transition: color 0.4s ease; }
@@ -1822,14 +1799,6 @@ body.dark-mode .app-toast-error {
 @keyframes toastSpin {
     to { transform: rotate(360deg); }
 }
-.app-toast.is-pulse {
-    animation: toastPulse 0.24s ease;
-}
-@keyframes toastPulse {
-    0%   { transform: scale(1); }
-    50%  { transform: scale(1.04); }
-    100% { transform: scale(1); }
-}
 .app-toast.is-leaving { opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
 @keyframes toastSlideUp {
     from { opacity: 0; transform: translateY(10px); }
@@ -1846,16 +1815,6 @@ body.dark-mode .app-toast-error {
 /* CHUYỂN TAB */
 #order-section { opacity: 0; transform: translateY(14px); transition: opacity 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
 #order-section.section-visible { opacity: 1; transform: translateY(0); }
-.order-section-body.slide-next { animation: slideTableNext 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
-.order-section-body.slide-prev { animation: slideTablePrev 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes slideTableNext {
-    from { opacity: 0.42; transform: translateX(16px); }
-    to   { opacity: 1; transform: translateX(0); }
-}
-@keyframes slideTablePrev {
-    from { opacity: 0.42; transform: translateX(-16px); }
-    to   { opacity: 1; transform: translateX(0); }
-}
 
 /* RIPPLE */
 .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.55); transform: scale(0); opacity: 0; pointer-events: none; }
@@ -1897,7 +1856,6 @@ body.dark-mode .remote-cursor { border-color: #1c232b; }
 }
 #scroll-to-checkout:active { opacity: 1; transform: scale(0.92); }
 #scroll-to-checkout.hidden { display: none; }
-#scroll-to-checkout.is-updated { animation: miniCartPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .mini-cart-arrow {
     display: inline-flex;
     align-items: center;
@@ -1911,11 +1869,6 @@ body.dark-mode .remote-cursor { border-color: #1c232b; }
     width: 100%;
     height: 100%;
     display: block;
-}
-@keyframes miniCartPop {
-    0%   { transform: scale(1); }
-    45%  { transform: scale(1.07); }
-    100% { transform: scale(1); }
 }
 @keyframes bobArrow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 

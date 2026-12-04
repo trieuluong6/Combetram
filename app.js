@@ -814,9 +814,15 @@ function showToast(message, variant = 'info', durationMs = 3200) {
     if (existing && !existing.classList.contains('is-leaving') && existing.dataset.variant === variant) {
         const textEl = existing.querySelector('.app-toast-text');
         if (textEl) textEl.textContent = message;
-        existing.classList.remove('is-pulse');
-        void existing.offsetWidth;
-        existing.classList.add('is-pulse');
+        playWaapiAnimation(
+            existing,
+            [
+                { transform: 'scale(1)' },
+                { transform: 'scale(1.04)', offset: 0.5 },
+                { transform: 'scale(1)' }
+            ],
+            { duration: 240, easing: 'ease' }
+        );
         clearTimeout(toastTimer);
         toastTimer = setTimeout(dismissToast, durationMs);
         return;
@@ -1064,8 +1070,27 @@ function animateScrollToQrCenter(targetHeight) {
     billScrollAnimation = requestAnimationFrame(step);
 }
 
+let resetBillQrRafId = 0;
+let resetBillQrRestoreRafId = 0;
+
+function clearPendingBillQrReset() {
+    if (resetBillQrRafId) {
+        cancelAnimationFrame(resetBillQrRafId);
+        resetBillQrRafId = 0;
+    }
+    if (resetBillQrRestoreRafId) {
+        cancelAnimationFrame(resetBillQrRestoreRafId);
+        resetBillQrRestoreRafId = 0;
+    }
+    const shell = document.getElementById('bill-flip-shell');
+    if (shell) shell.style.transition = '';
+    const flipper = document.getElementById('bill-flipper');
+    if (flipper) flipper.style.transition = '';
+}
+
 function resetBillQrView() {
     stopBillScrollAnimation();
+    clearPendingBillQrReset();
     billViewMode = 'bill';
     const { shell, back } = getBillFlipDom();
     if (!shell) return;
@@ -1077,10 +1102,16 @@ function resetBillQrView() {
     if (back) back.setAttribute('aria-hidden', 'true');
     syncQrToggleButtonUi(false);
     shell.style.height = '';
-    void shell.offsetHeight;
-    shell.style.transition = '';
-    if (flipper) flipper.style.transition = '';
-    requestAnimationFrame(() => syncBillFlipHeight(false));
+
+    resetBillQrRafId = requestAnimationFrame(() => {
+        resetBillQrRafId = 0;
+        syncBillFlipHeight(false);
+        resetBillQrRestoreRafId = requestAnimationFrame(() => {
+            resetBillQrRestoreRafId = 0;
+            shell.style.transition = '';
+            if (flipper) flipper.style.transition = '';
+        });
+    });
 }
 
 function scrollBillIntoView() {
@@ -1090,6 +1121,7 @@ function scrollBillIntoView() {
 
 function toggleBillQr() {
     triggerHaptic('nav');
+    clearPendingBillQrReset();
     const { shell, back } = getBillFlipDom();
     if (!shell) return;
 
@@ -2509,6 +2541,32 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ─── FOCUS MÓN ĂN & TRẠNG THÁI ĐANG THU TIỀN TỪ SESSIONS ───────────────
+const FOCUS_TAG_POOL_INITIAL = 6;
+const focusTagPool = [];
+function createPooledFocusTag() {
+    const tag = document.createElement('span');
+    tag.className = 'remote-focus-tag';
+    tag.textContent = '✏️';
+    tag.style.display = 'none';
+    return tag;
+}
+for (let i = 0; i < FOCUS_TAG_POOL_INITIAL; i++) {
+    focusTagPool.push(createPooledFocusTag());
+}
+function acquireFocusTag() {
+    const tag = focusTagPool.pop() || createPooledFocusTag();
+    tag.classList.remove('visible');
+    tag.style.display = '';
+    return tag;
+}
+function releaseFocusTag(tag) {
+    if (!tag) return;
+    tag.classList.remove('visible');
+    tag.style.display = 'none';
+    if (tag.parentNode) tag.remove();
+    focusTagPool.push(tag);
+}
+
 const remoteFocusRows = {};
 function clearRemoteFocusEntry(id) {
     clearTimeout(remoteFocusExpireTimers[id]);
@@ -2519,7 +2577,7 @@ function clearRemoteFocusEntry(id) {
         prev.rowEl.classList.remove('remote-focus');
         prev.rowEl.style.removeProperty('--focus-color');
     }
-    if (prev.tagEl) prev.tagEl.remove();
+    releaseFocusTag(prev.tagEl);
     delete remoteFocusRows[id];
 }
 
@@ -2544,20 +2602,28 @@ function renderRemoteFocus(now = getServerNow()) {
         const row = ITEM_DOM.get(Number(s.itemId))?.row;
         if (!row) return;
         const prev = remoteFocusRows[id];
-        if (prev && prev.rowEl && prev.rowEl !== row) {
+        let tag = prev?.tagEl || null;
+        const movedRow = Boolean(prev && prev.rowEl && prev.rowEl !== row);
+        if (movedRow) {
             prev.rowEl.classList.remove('remote-focus');
             prev.rowEl.style.removeProperty('--focus-color');
-            if (prev.tagEl) prev.tagEl.remove();
         }
         row.classList.add('remote-focus');
         row.style.setProperty('--focus-color', s.color || '#999');
-        let tag = (prev && prev.rowEl === row) ? prev.tagEl : null;
-        if (!tag) {
-            tag = document.createElement('span');
-            tag.className = 'remote-focus-tag';
-            tag.textContent = '✏️';
+        if (!tag || movedRow) {
+            if (!tag) {
+                tag = acquireFocusTag();
+            } else {
+                tag.classList.remove('visible');
+                tag.style.display = '';
+            }
             row.appendChild(tag);
-            requestAnimationFrame(() => tag.classList.add('visible'));
+            const attachedTag = tag;
+            requestAnimationFrame(() => {
+                if (attachedTag.isConnected && attachedTag.style.display !== 'none') {
+                    attachedTag.classList.add('visible');
+                }
+            });
         }
         tag.style.background = s.color || '#999';
         remoteFocusRows[id] = { rowEl: row, tagEl: tag };
@@ -2978,9 +3044,15 @@ function updateScrollCheckoutButton() {
     const { total, foodQty, drinkQty } = calculateTableStats(currentTab);
     const currentState = `${currentTab}:${foodQty + drinkQty}:${total}`;
     if (lastMiniCartState && lastMiniCartState !== currentState) {
-        scrollBtn.classList.remove('is-updated');
-        void scrollBtn.offsetWidth;
-        scrollBtn.classList.add('is-updated');
+        playWaapiAnimation(
+            scrollBtn,
+            [
+                { transform: 'scale(1)' },
+                { transform: 'scale(1.07)', offset: 0.45 },
+                { transform: 'scale(1)' }
+            ],
+            { duration: 280, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+        );
     }
     lastMiniCartState = currentState;
 }
@@ -3013,9 +3085,18 @@ function notifyTableLoading(tableId) {
     const tableNum = Number(tableId);
     const card = TABLE_DOM[tableNum - 1]?.card;
     if (card) {
-        card.classList.remove('is-loading-tap');
-        void card.offsetWidth;
         card.classList.add('is-loading-tap');
+        playWaapiAnimation(
+            card,
+            [
+                { transform: 'translateX(0)' },
+                { transform: 'translateX(-3px)', offset: 0.22 },
+                { transform: 'translateX(3px)', offset: 0.48 },
+                { transform: 'translateX(-2px)', offset: 0.74 },
+                { transform: 'translateX(0)' }
+            ],
+            { duration: 340, easing: 'cubic-bezier(0.36, 0.07, 0.19, 0.97)' }
+        );
         clearTimeout(loadingTapTimers[tableNum]);
         loadingTapTimers[tableNum] = setTimeout(() => {
             card.classList.remove('is-loading-tap');
@@ -3312,10 +3393,17 @@ function selectTable(n, options = {}) {
         section.style.display = 'block';
         requestAnimationFrame(() => requestAnimationFrame(() => section.classList.add('section-visible')));
         if (sectionBody) {
-            sectionBody.classList.remove('slide-next', 'slide-prev');
+            cancelWaapiAnimation(sectionBody);
             if (previousTab && previousTab !== n) {
-                void sectionBody.offsetWidth;
-                sectionBody.classList.add(n > previousTab ? 'slide-next' : 'slide-prev');
+                const startX = n > previousTab ? '16px' : '-16px';
+                playWaapiAnimation(
+                    sectionBody,
+                    [
+                        { opacity: 0.42, transform: `translateX(${startX})` },
+                        { opacity: 1, transform: 'translateX(0)' }
+                    ],
+                    { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
             }
         }
         refresh(new Set([previousTab, currentTab].filter(Boolean)));
@@ -3522,13 +3610,32 @@ function getMergedOrder(tab) {
     return merged;
 }
 
-const qtyBumpAnimations = new WeakMap();
-function playQtyBump(el) {
+const waapiAnimations = new WeakMap();
+function cancelWaapiAnimation(el) {
     if (!el) return;
-    const previous = qtyBumpAnimations.get(el);
-    if (previous) previous.cancel();
+    const previous = waapiAnimations.get(el);
+    if (previous) {
+        previous.cancel();
+        waapiAnimations.delete(el);
+    }
+}
 
-    const animation = el.animate(
+function playWaapiAnimation(el, keyframes, options) {
+    if (!el || typeof el.animate !== 'function') return null;
+    cancelWaapiAnimation(el);
+    const animation = el.animate(keyframes, options);
+    waapiAnimations.set(el, animation);
+    const cleanup = () => {
+        if (waapiAnimations.get(el) === animation) waapiAnimations.delete(el);
+    };
+    animation.onfinish = cleanup;
+    animation.oncancel = cleanup;
+    return animation;
+}
+
+function playQtyBump(el) {
+    playWaapiAnimation(
+        el,
         [
             { transform: 'scale(1)' },
             { transform: 'scale(1.45)', offset: 0.45 },
@@ -3539,10 +3646,6 @@ function playQtyBump(el) {
             easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
         }
     );
-    qtyBumpAnimations.set(el, animation);
-    animation.onfinish = animation.oncancel = () => {
-        if (qtyBumpAnimations.get(el) === animation) qtyBumpAnimations.delete(el);
-    };
 }
 
 function effectiveTableHasItems(tab) {
@@ -3628,9 +3731,16 @@ function change(id, delta) {
 
     if (delta < 0 && currentQty <= 0) {
         if (itemDom?.subBtn) {
-            itemDom.subBtn.classList.remove('is-shake-zero');
-            void itemDom.subBtn.offsetWidth;
-            itemDom.subBtn.classList.add('is-shake-zero');
+            playWaapiAnimation(
+                itemDom.subBtn,
+                [
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-3px)', offset: 0.25 },
+                    { transform: 'translateX(3px)', offset: 0.65 },
+                    { transform: 'translateX(0)' }
+                ],
+                { duration: 240, easing: 'ease' }
+            );
         }
         return;
     }
@@ -3684,9 +3794,16 @@ function flashTableError(tableId) {
     const num = Number(tableId);
     const tabBtn = num ? TABLE_DOM[num - 1]?.card : null;
     if (!tabBtn) return;
-    tabBtn.classList.remove('flash-error');
-    void tabBtn.offsetWidth;
     tabBtn.classList.add('flash-error');
+    playWaapiAnimation(
+        tabBtn,
+        [
+            { boxShadow: '0 0 0 3px rgba(239, 68, 68, 0.34), 0 6px 16px rgba(220, 38, 38, 0.25)' },
+            { boxShadow: '0 0 0 1px rgba(249, 115, 22, 0.16), 0 2px 8px rgba(220, 38, 38, 0.12)', offset: 0.5 },
+            { boxShadow: '0 0 0 3px rgba(239, 68, 68, 0.34), 0 6px 16px rgba(220, 38, 38, 0.25)' }
+        ],
+        { duration: 650, iterations: 3, easing: 'ease-in-out' }
+    );
     clearTimeout(errorFlashTimers[num]);
     errorFlashTimers[num] = setTimeout(() => {
         tabBtn.classList.remove('flash-error');
