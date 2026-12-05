@@ -10,7 +10,6 @@
     <!-- Critical startup hide: visibility cannot be overridden by the status pulse animation. -->
     <style>
     html.paper-flip-pending #weather-hub,
-    html.paper-flip-pending #menu-view-toggle,
     html.paper-flip-pending #presence-count,
     html.paper-flip-pending #sound-toggle,
     html.paper-flip-pending #dark-toggle,
@@ -23,7 +22,7 @@
     html.paper-flip-pending .flip-clock-container > .flip-unit,
     html.paper-flip-pending .flip-clock-container > .flip-colon { visibility: hidden !important; }
     </style>
-    <link rel="stylesheet" href="style.css?v=menu-view-v1">
+    <link rel="stylesheet" href="style.css?v=crowd-ripple-v2">
     <script>window.__paperFlipFailsafe = setTimeout(() => document.documentElement.classList.remove('paper-flip-pending'), 3000);</script>
 </head>
 <body>
@@ -46,10 +45,9 @@
 
     <div class="top-bar-right">
         <div id="offline-badge" class="hidden" role="status" aria-live="polite">⚠️ Mất mạng</div>
-        <button type="button" id="menu-view-toggle" data-action="toggle-menu-view" aria-pressed="false" aria-label="Mở thực đơn đa ngôn ngữ" title="Xem thực đơn đa ngôn ngữ">📖 Menu</button>
         <div id="presence-count">
             <span class="online-dot"></span>
-            👥 <span class="online-label">Online:</span> <span id="online-val">1</span>
+            👥 Online: <span id="online-val">1</span>
         </div>
         <button type="button" id="sound-toggle" data-action="toggle-sound" aria-label="Bật/tắt âm thanh thông báo" title="Bật/tắt âm thanh (bấm để thử loa)">🔊</button>
         <button type="button" id="dark-toggle" data-action="toggle-dark" aria-label="Chuyển giao diện sáng/tối">🌙</button>
@@ -106,7 +104,7 @@
     </button>
 </div>
 
-<div class="flip-clock-container" id="flip-clock-container">
+<div class="flip-clock-container">
     <div class="ticker-item" id="btc-ticker" title="Bitcoin / USD">
         <span class="ticker-label">BTC / USD</span>
         <span class="ticker-value">--</span>
@@ -145,41 +143,6 @@
     <div class="table-card full-width" id="tab-7" data-table="7"><strong><span class="table-badge" aria-hidden="true"></span>BÀN TRONG HIÊN</strong><span class="table-price skeleton" id="sum-7">0đ</span><span class="table-meta" id="meta-7"></span><span class="table-time skeleton" id="time-7">⏱ 0 phút</span></div>
     <div class="table-card half-width" id="tab-8" data-table="8"><strong><span class="table-badge" aria-hidden="true"></span>NGOÀI ĐƯỜNG (TRÁI)</strong><span class="table-price skeleton" id="sum-8">0đ</span><span class="table-meta" id="meta-8"></span><span class="table-time skeleton" id="time-8">⏱ 0 phút</span></div>
     <div class="table-card half-width" id="tab-9" data-table="9"><strong><span class="table-badge" aria-hidden="true"></span>NGOÀI ĐƯỜNG (PHẢI)</strong><span class="table-price skeleton" id="sum-9">0đ</span><span class="table-meta" id="meta-9"></span><span class="table-time skeleton" id="time-9">⏱ 0 phút</span></div>
-</div>
-
-<div id="guest-menu-section" class="container guest-menu-section" data-menu-lang="vi" style="display:none;">
-    <div class="guest-menu-header">
-        <h3 id="guest-menu-title">📖 THỰC ĐƠN · MENU</h3>
-        <button type="button" class="guest-menu-close-btn" data-action="close-menu-view" aria-label="Đóng thực đơn">✕ Đóng</button>
-    </div>
-    <div class="lang-grid guest-lang-grid" id="guest-lang-grid" aria-label="Chọn ngôn ngữ thực đơn">
-        <button type="button" class="lang-btn active-lang" data-menu-lang="vi"><span>🇻🇳</span><span>VN</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="en"><span>🇺🇸</span><span>EN</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="fr"><span>🇫🇷</span><span>FR</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="kr"><span>🇰🇷</span><span>KR</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="jp"><span>🇯🇵</span><span>JP</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="th"><span>🇹🇭</span><span>TH</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="it"><span>🇮🇹</span><span>IT</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="pt"><span>🇵🇹</span><span>PT</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="es"><span>🇪🇸</span><span>ES</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="cn"><span>🇨🇳</span><span>CN</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="de"><span>🇩🇪</span><span>DE</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="ru"><span>🇷🇺</span><span>RU</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="be"><span>🇧🇪</span><span>BE</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="hu"><span>🇭🇺</span><span>HU</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="at"><span>🇦🇹</span><span>AT</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="tw"><span>🇹🇼</span><span>TW</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="sg"><span>🇸🇬</span><span>SG</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="id"><span>🇮🇩</span><span>ID</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="my"><span>🇲🇾</span><span>MY</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="in"><span>🇮🇳</span><span>IN</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="fi"><span>🇫🇮</span><span>FI</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="nl"><span>🇳🇱</span><span>NL</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="se"><span>🇸🇪</span><span>SE</span></button>
-        <button type="button" class="lang-btn" data-menu-lang="ph"><span>🇵🇭</span><span>PH</span></button>
-    </div>
-    <div id="guest-menu-cat-nav" class="menu-cat-nav" aria-label="Nhảy nhanh nhóm món"></div>
-    <div id="guest-menu-list" class="guest-menu-list"></div>
 </div>
 
 <div id="order-section" class="container" style="display:none;">
@@ -420,6 +383,6 @@
 
 <div id="app-toast-container" class="app-toast-container" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=menu-view-v1"></script>
+<script type="module" src="app.js?v=crowd-ripple-v1"></script>
 </body>
 </html>
