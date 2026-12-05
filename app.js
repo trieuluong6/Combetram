@@ -906,6 +906,11 @@ function showAppModal({
             if (activeModalResolver) {
                 e.preventDefault();
                 closeAppModal(false);
+                return;
+            }
+            if (isCatalogOpen) {
+                e.preventDefault();
+                closeCatalog();
             }
         }
     });
@@ -2973,6 +2978,186 @@ document.getElementById('menu-cat-nav')?.addEventListener('click', (e) => {
     document.addEventListener(evt, unlockAllAudio, { once: true, passive: true, capture: true });
 });
 
+// ─── THỰC ĐƠN ĐA NGÔN NGỮ (CHỈ XEM - KHÔNG ĐỤNG TỚI ORDER/FIREBASE) ─────
+let isCatalogOpen = false;
+let catalogLang = 'vi';
+const highlightedCatalogItemIds = new Set();
+let catalogPillLockUntil = 0;
+
+function catalogEscape(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+
+function getCatalogFlag(lang) {
+    const el = document.querySelector(`#catalog-lang-bar .catalog-lang-btn[data-catalog-lang="${lang}"] span`);
+    return el ? el.textContent : '';
+}
+
+function setActiveCatalogPill(idx) {
+    const nav = document.getElementById('catalog-cat-nav');
+    if (!nav) return;
+    nav.querySelectorAll('.cat-pill').forEach((btn, i) => {
+        btn.classList.toggle('active', i === idx);
+    });
+}
+
+function syncCatalogPillByScroll() {
+    if (Date.now() < catalogPillLockUntil) return;
+    const body = document.getElementById('catalog-scroll-body');
+    const titles = document.querySelectorAll('#catalog-list .catalog-cat-title');
+    if (!body || !titles.length) return;
+    let idx = 0;
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) {
+        idx = titles.length - 1;
+    } else {
+        const lineY = body.getBoundingClientRect().top + 24;
+        titles.forEach((el, i) => {
+            if (el.getBoundingClientRect().top <= lineY) idx = i;
+        });
+    }
+    setActiveCatalogPill(idx);
+}
+
+function initCatalogCatNav() {
+    const nav = document.getElementById('catalog-cat-nav');
+    if (!nav || nav.dataset.initialized === 'true') return;
+    const scrollBody = document.getElementById('catalog-scroll-body');
+    if (scrollBody) scrollBody.addEventListener('scroll', syncCatalogPillByScroll, { passive: true });
+    nav.innerHTML = menu.map((g, idx) => {
+        const shortLabel = SHORT_CAT_LABELS[idx] || g.cat.split('/')[0].trim();
+        return `<button type="button" class="cat-pill${idx === 0 ? ' active' : ''}" data-catalog-cat-idx="${idx}">${catalogEscape(shortLabel)}</button>`;
+    }).join('');
+    nav.dataset.initialized = 'true';
+}
+
+function openCatalog() {
+    const overlay = document.getElementById('catalog-overlay');
+    if (!overlay) return;
+    triggerHaptic('nav');
+    initCatalogCatNav();
+    isCatalogOpen = true;
+    catalogLang = 'vi';
+    highlightedCatalogItemIds.clear();
+
+    document.body.classList.add('catalog-open');
+    overlay.classList.remove('hidden');
+    overlay.dataset.catalogLang = 'vi';
+
+    const flagEl = document.getElementById('catalog-flag');
+    if (flagEl) flagEl.textContent = getCatalogFlag('vi') || '🇻🇳';
+
+    document.querySelectorAll('#catalog-lang-bar .catalog-lang-btn').forEach(btn => {
+        btn.classList.toggle('active-lang', btn.dataset.catalogLang === 'vi');
+    });
+
+    const scrollBody = document.getElementById('catalog-scroll-body');
+    if (scrollBody) scrollBody.scrollTop = 0;
+    setActiveCatalogPill(0);
+
+    renderCatalogMenu('vi');
+}
+
+function closeCatalog() {
+    const overlay = document.getElementById('catalog-overlay');
+    if (!isCatalogOpen && (!overlay || overlay.classList.contains('hidden'))) return;
+    triggerHaptic('nav');
+    isCatalogOpen = false;
+    if (overlay) overlay.classList.add('hidden');
+    document.body.classList.remove('catalog-open');
+    updateScrollCheckoutButton();
+}
+
+function changeCatalogLang(lang) {
+    if (!lang || !isCatalogOpen) return;
+    triggerHaptic('nav');
+    catalogLang = lang;
+
+    const overlay = document.getElementById('catalog-overlay');
+    if (overlay) overlay.dataset.catalogLang = lang;
+
+    const flagEl = document.getElementById('catalog-flag');
+    const flag = getCatalogFlag(lang);
+    if (flagEl && flag) flagEl.textContent = flag;
+
+    document.querySelectorAll('#catalog-lang-bar .catalog-lang-btn').forEach(btn => {
+        btn.classList.toggle('active-lang', btn.dataset.catalogLang === lang);
+    });
+
+    renderCatalogMenu(lang);
+}
+
+function scrollToCatalogCat(idx) {
+    const target = document.getElementById(`catalog-cat-sec-${idx}`);
+    if (!target) return;
+    triggerHaptic('nav');
+    setActiveCatalogPill(idx);
+    catalogPillLockUntil = Date.now() + 800;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleCatalogItemHighlight(rowEl) {
+    if (!rowEl) return;
+    const itemId = Number(rowEl.dataset.catalogItemId);
+    if (Number.isNaN(itemId)) return;
+    triggerHaptic('nav');
+    if (highlightedCatalogItemIds.has(itemId)) {
+        highlightedCatalogItemIds.delete(itemId);
+        rowEl.classList.remove('is-highlighted');
+    } else {
+        highlightedCatalogItemIds.add(itemId);
+        rowEl.classList.add('is-highlighted');
+    }
+}
+
+async function renderCatalogMenu(lang = 'vi') {
+    const listEl = document.getElementById('catalog-list');
+    if (!listEl) return;
+
+    const targetLang = lang;
+    const isColdLoad = targetLang !== 'vi' && !dictCache[targetLang];
+    if (isColdLoad) listEl.classList.add('is-loading-lang');
+
+    let langData = dictCache.vi;
+    try {
+        langData = await getLangData(targetLang);
+    } catch (_) {
+        langData = dictCache.vi;
+    } finally {
+        listEl.classList.remove('is-loading-lang');
+    }
+
+    if (!isCatalogOpen || catalogLang !== targetLang) return;
+
+    const hasTranslation = targetLang === 'vi' || Boolean(dictCache[targetLang]);
+    if (!hasTranslation) {
+        showToast('Không tải được từ điển ngôn ngữ, hiển thị tiếng Việt', 'warning', 2200);
+    }
+    const showViSub = targetLang !== 'vi' && hasTranslation;
+
+    const parts = [];
+    menu.forEach((g, idx) => {
+        parts.push(`<div class="category-title catalog-cat-title" id="catalog-cat-sec-${idx}" data-catalog-cat-idx="${idx}">${catalogEscape(g.cat)}</div>`);
+        g.items.forEach(i => {
+            const translatedName = (showViSub && langData && langData.items && langData.items[i.id])
+                ? langData.items[i.id]
+                : i.name;
+            const isHighlighted = highlightedCatalogItemIds.has(i.id);
+            parts.push(`<div class="catalog-item${isHighlighted ? ' is-highlighted' : ''}" data-catalog-item-id="${i.id}">
+                <div class="catalog-item-main">
+                    <div class="catalog-item-name">${catalogEscape(translatedName)}</div>
+                    ${showViSub ? `<div class="catalog-item-vi">(${catalogEscape(i.name)})</div>` : ''}
+                </div>
+                <div class="catalog-item-price">${i.price.toLocaleString()}đ</div>
+            </div>`);
+        });
+    });
+    listEl.innerHTML = parts.join('');
+
+    syncCatalogPillByScroll();
+}
+
 // ─── EVENT DELEGATION TẬP TRUNG (THAY THẾ TOÀN BỘ INLINE ONCLICK) ──────
 document.addEventListener('click', (e) => {
     const tableCard = e.target.closest('.table-card[data-table]');
@@ -2994,9 +3179,33 @@ document.addEventListener('click', (e) => {
         return;
     }
 
+    const catalogLangBtn = e.target.closest('#catalog-lang-bar .catalog-lang-btn[data-catalog-lang]');
+    if (catalogLangBtn) {
+        changeCatalogLang(catalogLangBtn.dataset.catalogLang);
+        return;
+    }
+
+    const catalogCatPill = e.target.closest('#catalog-cat-nav .cat-pill[data-catalog-cat-idx]');
+    if (catalogCatPill) {
+        scrollToCatalogCat(Number(catalogCatPill.dataset.catalogCatIdx));
+        return;
+    }
+
+    const catalogItemRow = e.target.closest('#catalog-list .catalog-item[data-catalog-item-id]');
+    if (catalogItemRow) {
+        toggleCatalogItemHighlight(catalogItemRow);
+        return;
+    }
+
     const actionEl = e.target.closest('[data-action]');
     if (actionEl) {
         switch (actionEl.dataset.action) {
+            case 'open-catalog':
+                openCatalog();
+                break;
+            case 'close-catalog':
+                closeCatalog();
+                break;
             case 'toggle-sound':
                 toggleSoundMute();
                 break;
@@ -3034,7 +3243,7 @@ function updateScrollCheckoutButton() {
     const scrollBtn = document.getElementById('scroll-to-checkout');
     if (!scrollBtn) return;
     const hasItems = Boolean(currentTab && effectiveTableHasItems(currentTab));
-    const shouldShow = Boolean(currentTab && !data.locked?.[currentTab] && hasItems && !checkoutBtnVisible);
+    const shouldShow = Boolean(currentTab && !data.locked?.[currentTab] && hasItems && !checkoutBtnVisible && !document.body.classList.contains('catalog-open'));
     scrollBtn.classList.toggle('hidden', !shouldShow);
     if (!shouldShow || !currentTab) {
         lastMiniCartState = '';

@@ -2052,3 +2052,327 @@ body.tab-hidden .mini-cart-arrow {
         visibility: visible !important;
     }
 }
+
+/* ===================================================================
+   THỰC ĐƠN ĐA NGÔN NGỮ (NÚT MENU + MÀN HÌNH CHỈ XEM CHO KHÁCH)
+   =================================================================== */
+body.catalog-open { overflow: hidden; }
+body.catalog-open #open-catalog-btn,
+body.catalog-open #scroll-to-checkout {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+.catalog-overlay.hidden { display: none !important; }
+
+@keyframes langPulse {
+    from { opacity: 0.35; }
+    to { opacity: 0.75; }
+}
+
+/* Floating Menu Catalog Trigger (Bottom-Left) */
+#open-catalog-btn {
+    position: fixed;
+    left: 14px;
+    bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1.5px solid #c59b43;
+    background: linear-gradient(180deg, #4b2318 0%, #2a100a 100%);
+    color: #fff3cf;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32), 0 0 0 2px rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 0.8em;
+    letter-spacing: 0.4px;
+    transition: transform 0.16s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+#open-catalog-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38), 0 0 0 2px rgba(241, 202, 108, 0.5);
+}
+#open-catalog-btn:active {
+    transform: scale(0.93);
+}
+.catalog-btn-icon {
+    font-size: 1.15em;
+    line-height: 1;
+}
+body.dark-mode #open-catalog-btn {
+    border-color: #d9af52;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(217, 175, 82, 0.35);
+}
+
+/* Full-Screen Read-Only Multi-Language Catalog Overlay */
+.catalog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: var(--bg-body);
+    display: flex;
+    justify-content: center;
+    animation: catalogSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes catalogSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.catalog-sheet {
+    width: 100%;
+    max-width: 600px;
+    height: 100vh;
+    height: 100dvh;
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.18);
+}
+
+.catalog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: max(10px, env(safe-area-inset-top, 10px)) 12px 10px 12px;
+    background: linear-gradient(180deg, #4b2318 0%, #2c120c 100%);
+    color: #fff5cf;
+    border-bottom: 1.5px solid #c59b43;
+    flex-shrink: 0;
+}
+
+.catalog-title-group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.catalog-flag {
+    font-size: 1.75em;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.catalog-title-texts {
+    min-width: 0;
+}
+
+.catalog-title {
+    font-size: 1.02em;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: #f7dc8b;
+    line-height: 1.2;
+}
+
+.catalog-subtitle {
+    font-size: 0.72em;
+    color: rgba(255, 245, 207, 0.8);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.catalog-close-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: #d9534f;
+    color: #ffffff;
+    font-size: 0.88em;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.catalog-close-btn:active {
+    transform: scale(0.94);
+    background: #c9302c;
+}
+
+.catalog-lang-bar {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    padding: 8px 10px;
+    background: var(--bg-body);
+    border-bottom: 1px solid var(--border-card);
+    flex-shrink: 0;
+}
+@media (max-width: 350px) {
+    .catalog-lang-bar {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}
+
+.catalog-lang-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 7px;
+    padding: 4px 2px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+    transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.catalog-lang-btn span:first-child {
+    font-size: 1.18em;
+    line-height: 1.1;
+}
+.catalog-lang-btn span:last-child {
+    font-size: 0.62em;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-top: 1px;
+}
+.catalog-lang-btn:active {
+    transform: scale(0.92);
+}
+.catalog-lang-btn.active-lang {
+    border: 2px solid var(--blue);
+    background: #eef6ff;
+    box-shadow: 0 1px 4px rgba(0, 123, 255, 0.22);
+}
+.catalog-lang-btn.active-lang span:last-child {
+    color: var(--blue);
+}
+body.dark-mode .catalog-lang-btn.active-lang {
+    background: #192d42;
+}
+
+.catalog-cat-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 7px 10px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--bg-menu-row-border);
+    flex-shrink: 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.catalog-cat-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.catalog-scroll-body {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 12px calc(28px + env(safe-area-inset-bottom, 0px)) 12px;
+    background: var(--bg-card);
+}
+
+.catalog-list.is-loading-lang .catalog-item-name {
+    opacity: 0.45;
+    animation: langPulse 0.8s ease-in-out infinite alternate;
+}
+
+.catalog-cat-title {
+    scroll-margin-top: 8px;
+}
+
+.catalog-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--bg-menu-row-border);
+    border-radius: 9px;
+    margin-bottom: 3px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-left 0.15s ease;
+}
+.catalog-item:active {
+    transform: scale(0.992);
+}
+.catalog-item.is-highlighted {
+    background-color: #fff8e1;
+    border-left: 4px solid #f59e0b;
+    padding-left: 8px;
+}
+body.dark-mode .catalog-item.is-highlighted {
+    background-color: #362c14;
+    border-left: 4px solid #fbbf24;
+}
+
+.catalog-item-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.catalog-item-name {
+    font-size: 1.02em;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.34;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.catalog-item-vi {
+    display: block;
+    font-size: 0.78em;
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: 1.28;
+    margin-top: 2px;
+}
+
+.catalog-item-price {
+    font-size: 0.96em;
+    font-weight: 800;
+    color: var(--primary-red);
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+body.dark-mode .catalog-item-price {
+    color: #ff7b72;
+}
+
+#catalog-overlay[data-catalog-lang="jp"] { font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif; }
+#catalog-overlay[data-catalog-lang="cn"] { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+#catalog-overlay[data-catalog-lang="tw"] { font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+#catalog-overlay[data-catalog-lang="kr"] { font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+#catalog-overlay[data-catalog-lang="th"] { font-family: "Thonburi", "Sukhumvit Set", "Leelawadee UI", "Tahoma", "Noto Sans Thai", sans-serif; }
+#catalog-overlay[data-catalog-lang="in"] { font-family: "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Noto Sans Devanagari", sans-serif; }
+#catalog-overlay[data-catalog-lang="jp"] .catalog-item-name,
+#catalog-overlay[data-catalog-lang="cn"] .catalog-item-name,
+#catalog-overlay[data-catalog-lang="tw"] .catalog-item-name,
+#catalog-overlay[data-catalog-lang="kr"] .catalog-item-name {
+    word-break: normal;
+    line-break: strict;
+    line-height: 1.48;
+}
+#catalog-overlay[data-catalog-lang="th"] .catalog-item-name,
+#catalog-overlay[data-catalog-lang="in"] .catalog-item-name {
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.62;
+}
