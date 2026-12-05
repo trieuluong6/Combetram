@@ -22,7 +22,7 @@
     html.paper-flip-pending .flip-clock-container > .flip-unit,
     html.paper-flip-pending .flip-clock-container > .flip-colon { visibility: hidden !important; }
     </style>
-    <link rel="stylesheet" href="style.css?v=catalog-menu-v1">
+    <link rel="stylesheet" href="style.css?v=crowd-ripple-v2">
     <script>window.__paperFlipFailsafe = setTimeout(() => document.documentElement.classList.remove('paper-flip-pending'), 3000);</script>
 </head>
 <body>
@@ -244,62 +244,9 @@
     </div>
 </div>
 
-<button type="button" id="open-catalog-btn" data-action="open-catalog" aria-label="Mở thực đơn đa ngôn ngữ" title="Xem thực đơn đa ngôn ngữ">
-    <span class="catalog-btn-icon" aria-hidden="true">📖</span>
-    <span class="catalog-btn-label">MENU</span>
-</button>
-
 <button type="button" id="scroll-to-checkout" class="hidden" data-action="scroll-checkout" aria-label="Cuộn xuống nút chốt đơn" title="Cuộn xuống nút chốt đơn">
     <span class="mini-cart-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M6 19.5h12"/></svg></span>
 </button>
-
-<div id="catalog-overlay" class="catalog-overlay hidden" data-catalog-lang="vi" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
-    <div class="catalog-sheet">
-        <div class="catalog-header">
-            <div class="catalog-title-group">
-                <span id="catalog-flag" class="catalog-flag" aria-hidden="true">🇻🇳</span>
-                <div class="catalog-title-texts">
-                    <div id="catalog-title" class="catalog-title">THỰC ĐƠN / MENU</div>
-                    <div class="catalog-subtitle">Chạm vào món để tô sáng khi chỉ khách</div>
-                </div>
-            </div>
-            <button type="button" id="catalog-close-btn" class="catalog-close-btn" data-action="close-catalog" aria-label="Đóng thực đơn">✕ ĐÓNG</button>
-        </div>
-
-        <div class="catalog-lang-bar" id="catalog-lang-bar" aria-label="Chọn ngôn ngữ thực đơn">
-            <button type="button" class="catalog-lang-btn active-lang" data-catalog-lang="vi"><span>🇻🇳</span><span>VN</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="en"><span>🇺🇸</span><span>EN</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="fr"><span>🇫🇷</span><span>FR</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="kr"><span>🇰🇷</span><span>KR</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="jp"><span>🇯🇵</span><span>JP</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="th"><span>🇹🇭</span><span>TH</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="it"><span>🇮🇹</span><span>IT</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="pt"><span>🇵🇹</span><span>PT</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="es"><span>🇪🇸</span><span>ES</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="cn"><span>🇨🇳</span><span>CN</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="de"><span>🇩🇪</span><span>DE</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="ru"><span>🇷🇺</span><span>RU</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="be"><span>🇧🇪</span><span>BE</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="hu"><span>🇭🇺</span><span>HU</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="at"><span>🇦🇹</span><span>AT</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="tw"><span>🇹🇼</span><span>TW</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="sg"><span>🇸🇬</span><span>SG</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="id"><span>🇮🇩</span><span>ID</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="my"><span>🇲🇾</span><span>MY</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="in"><span>🇮🇳</span><span>IN</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="fi"><span>🇫🇮</span><span>FI</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="nl"><span>🇳🇱</span><span>NL</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="se"><span>🇸🇪</span><span>SE</span></button>
-            <button type="button" class="catalog-lang-btn" data-catalog-lang="ph"><span>🇵🇭</span><span>PH</span></button>
-        </div>
-
-        <div class="catalog-cat-nav" id="catalog-cat-nav" aria-label="Nhảy nhanh nhóm thực đơn"></div>
-
-        <div class="catalog-scroll-body" id="catalog-scroll-body">
-            <div class="catalog-list" id="catalog-list"></div>
-        </div>
-    </div>
-</div>
 
 <div id="app-modal-backdrop" class="app-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
     <div class="app-modal-card">
@@ -436,6 +383,6 @@
 
 <div id="app-toast-container" class="app-toast-container" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=catalog-menu-v1"></script>
+<script type="module" src="app.js?v=crowd-ripple-v1"></script>
 </body>
 </html>
