@@ -1,7 +1,7 @@
 // menu.js
 // Lưu ý ID món: 1..39 liền mạch theo nhóm; 40..43 được bổ sung trong nhóm "MÓN THÊM".
 // ID khả dụng tiếp theo khi thêm món mới: 44 (nhớ cập nhật đồng bộ trong dict.js).
-export const menu = [
+export const menuData = [
   {
     cat: "MÓN ĐẶC BIỆT / ĐỒ TRỘN",
     items: [
