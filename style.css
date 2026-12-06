@@ -1280,7 +1280,7 @@ body.dark-mode .bill-box { border-left-color: rgba(255, 255, 255, 0.08); border-
 .printer-slot { height: 10px; background: linear-gradient(180deg, var(--text-muted), var(--bg-card)); border-radius: 4px 4px 0 0; margin-bottom: -2px; position: relative; box-shadow: 0 2px 4px var(--shadow-card); opacity: 0; }
 #bill-area.printing-out .printer-slot { animation: printerSlotFlash 0.7s ease-out both; }
 @keyframes printerSlotFlash { 0% { opacity: 1; } 8% { opacity: 1; } 100% { opacity: 0; } }
-.total-container { position: relative; isolation: isolate; display: flex; justify-content: space-between; align-items: center; font-size: 1.2em; font-weight: 900; margin-top: 15px; color: var(--primary-red); padding: 18px 8px; border-top: 3px solid var(--text-main); gap: 5px; border-radius: 6px; overflow: hidden; transition: border-color 0.4s ease; }
+.total-container { position: relative; isolation: isolate; display: flex; justify-content: space-between; align-items: center; font-size: 1.2em; font-weight: 900; margin-top: 15px; color: var(--primary-red); padding: 18px 8px; border: 3px solid var(--text-main); gap: 5px; border-radius: 6px; overflow: hidden; transition: border-color 0.4s ease; }
 .total-container::before { content: ''; position: absolute; inset: 0; width: 400%; background: linear-gradient(90deg, #ffecec 0%, #ecfaec 25%, #ecf3ff 50%, #fff8e6 75%, #ffecec 100%); z-index: -1; pointer-events: none; will-change: transform; animation: pulse-rgb-total 2.8s infinite linear; }
 body.dark-mode .total-container::before { background: linear-gradient(90deg, #2d1b1b 0%, #1b2d1f 25%, #1b2233 50%, #2d2719 75%, #2d1b1b 100%); }
 @keyframes pulse-rgb-total { 0% { transform: translate3d(0%, 0, 0); } 100% { transform: translate3d(-75%, 0, 0); } }
