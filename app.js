@@ -960,11 +960,6 @@ function syncLockButtonsState(tab = currentTab) {
         unlockBtn.disabled = isBusy;
         unlockBtn.setAttribute('aria-disabled', String(isBusy));
     }
-    const printBtn = document.getElementById('btn-print-bill');
-    if (printBtn) {
-        printBtn.disabled = !hasItems;
-        printBtn.setAttribute('aria-disabled', String(!hasItems));
-    }
 }
 
 function setPayButtonBusy(isBusy) {
@@ -3020,9 +3015,6 @@ document.addEventListener('click', (e) => {
             case 'pay-bill':
                 doPay();
                 break;
-            case 'print-bill':
-                printBill();
-                break;
             case 'scroll-checkout':
                 scrollToCheckout();
                 break;
@@ -4017,174 +4009,6 @@ async function renderBillAsync(tab) {
         }
     });
 }
-
-const RECEIPT_I18N = {
-    vi: { title: 'PHIẾU TÍNH TIỀN', table: 'Bàn', timeIn: 'Giờ vào', timeOut: 'Giờ ra', item: 'Món', qty: 'SL', amount: 'T.Tiền', total: 'TỔNG CỘNG', thanks1: 'Cảm ơn quý khách đã ủng hộ Cơm Bé Trâm!', thanks2: 'Hẹn gặp lại quý khách lần sau!' },
-    en: { title: 'RECEIPT', table: 'Table', timeIn: 'Check-in', timeOut: 'Check-out', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', thanks1: 'Thank you for dining at Com Be Tram!', thanks2: 'We look forward to welcoming you again!' },
-    fr: { title: 'ADDITION', table: 'Table', timeIn: 'Arrivée', timeOut: 'Départ', item: 'Article', qty: 'Qté', amount: 'Montant', total: 'TOTAL', thanks1: 'Merci pour votre visite chez Com Be Tram !', thanks2: 'Au plaisir de vous revoir bientôt !' },
-    kr: { title: '영수증', table: '테이블', timeIn: '입장 시간', timeOut: '퇴장 시간', item: '메뉴', qty: '수량', amount: '금액', total: '합계', thanks1: '껌 베 짬을 이용해 주셔서 감사합니다!', thanks2: '다음에 또 찾아주세요!' },
-    jp: { title: 'お会計票', table: 'テーブル', timeIn: '入店時間', timeOut: '退店時間', item: '品名', qty: '数量', amount: '金額', total: '合計', thanks1: 'ご来店いただき誠にありがとうございます！', thanks2: 'またのお越しをお待ちしております！' },
-    th: { title: 'ใบแจ้งรายการอาหาร', table: 'โต๊ะ', timeIn: 'เวลาเข้า', timeOut: 'เวลาออก', item: 'รายการ', qty: 'จำนวน', amount: 'รวมเงิน', total: 'รวมทั้งหมด', thanks1: 'ขอบคุณที่อุดหนุนร้าน Com Be Tram!', thanks2: 'หวังว่าจะได้ต้อนรับท่านอีกในโอกาสหน้า!' },
-    it: { title: 'CONTO', table: 'Tavolo', timeIn: 'Entrata', timeOut: 'Uscita', item: 'Piatto', qty: 'Qtà', amount: 'Importo', total: 'TOTALE', thanks1: 'Grazie per aver scelto Com Be Tram!', thanks2: 'Arrivederci alla prossima visita!' },
-    pt: { title: 'CONTA', table: 'Mesa', timeIn: 'Entrada', timeOut: 'Saída', item: 'Item', qty: 'Qtd', amount: 'Valor', total: 'TOTAL', thanks1: 'Obrigado pela preferência no Com Be Tram!', thanks2: 'Esperamos vê-lo novamente em breve!' },
-    es: { title: 'CUENTA', table: 'Mesa', timeIn: 'Entrada', timeOut: 'Salida', item: 'Plato', qty: 'Cant.', amount: 'Importe', total: 'TOTAL', thanks1: '¡Gracias por visitar Com Be Tram!', thanks2: '¡Esperamos verle de nuevo pronto!' },
-    cn: { title: '结账单', table: '桌号', timeIn: '入座时间', timeOut: '结账时间', item: '菜品', qty: '数量', amount: '金额', total: '总计', thanks1: '感谢光临 Com Be Tram！', thanks2: '欢迎下次再来！' },
-    de: { title: 'RECHNUNG', table: 'Tisch', timeIn: 'Einchecken', timeOut: 'Auschecken', item: 'Artikel', qty: 'Menge', amount: 'Betrag', total: 'GESAMT', thanks1: 'Vielen Dank für Ihren Besuch bei Com Be Tram!', thanks2: 'Wir freuen uns auf ein Wiedersehen!' },
-    ru: { title: 'СЧЁТ', table: 'Стол', timeIn: 'Время входа', timeOut: 'Время выхода', item: 'Блюдо', qty: 'Кол-во', amount: 'Сумма', total: 'ИТОГО', thanks1: 'Спасибо, что посетили Com Be Tram!', thanks2: 'Будем рады видеть вас снова!' },
-    be: { title: 'REKENING', table: 'Tafel', timeIn: 'Binnenkomst', timeOut: 'Vertrek', item: 'Gerecht', qty: 'Aantal', amount: 'Bedrag', total: 'TOTAAL', thanks1: 'Bedankt voor uw bezoek aan Com Be Tram!', thanks2: 'Graag tot ziens!' },
-    hu: { title: 'SZÁMLA', table: 'Asztal', timeIn: 'Érkezés', timeOut: 'Távozás', item: 'Tétel', qty: 'Db', amount: 'Összeg', total: 'ÖSSZESEN', thanks1: 'Köszönjük, hogy a Com Be Tram vendége volt!', thanks2: 'Várjuk vissza szeretettel!' },
-    at: { title: 'RECHNUNG', table: 'Tisch', timeIn: 'Einchecken', timeOut: 'Auschecken', item: 'Artikel', qty: 'Menge', amount: 'Betrag', total: 'GESAMT', thanks1: 'Vielen Dank für Ihren Besuch bei Com Be Tram!', thanks2: 'Wir freuen uns auf ein Wiedersehen!' },
-    tw: { title: '結帳單', table: '桌號', timeIn: '入座時間', timeOut: '結帳時間', item: '餐點', qty: '數量', amount: '金額', total: '總計', thanks1: '感謝光臨 Com Be Tram！', thanks2: '歡迎下次再來！' },
-    sg: { title: 'RECEIPT', table: 'Table', timeIn: 'Check-in', timeOut: 'Check-out', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', thanks1: 'Thank you for dining at Com Be Tram!', thanks2: 'We look forward to welcoming you again!' },
-    id: { title: 'STRUK PEMBAYARAN', table: 'Meja', timeIn: 'Jam Masuk', timeOut: 'Jam Keluar', item: 'Menu', qty: 'Jml', amount: 'Jumlah', total: 'TOTAL', thanks1: 'Terima kasih telah berkunjung ke Com Be Tram!', thanks2: 'Sampai jumpa di kunjungan berikutnya!' },
-    my: { title: 'RESIT PEMBAYARAN', table: 'Meja', timeIn: 'Masa Masuk', timeOut: 'Masa Keluar', item: 'Menu', qty: 'Ktt', amount: 'Jumlah', total: 'JUMLAH', thanks1: 'Terima kasih kerana menjamu selera di Com Be Tram!', thanks2: 'Jumpa lagi di kunjungan akan datang!' },
-    in: { title: 'RECEIPT', table: 'Table', timeIn: 'Check-in', timeOut: 'Check-out', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', thanks1: 'Thank you for dining at Com Be Tram!', thanks2: 'We look forward to welcoming you again!' },
-    fi: { title: 'KUITTI', table: 'Pöytä', timeIn: 'Saapumisaika', timeOut: 'Lähtöaika', item: 'Tuote', qty: 'Kpl', amount: 'Hinta', total: 'YHTEENSÄ', thanks1: 'Kiitos käynnistä Com Be Tramissa!', thanks2: 'Tervetuloa uudelleen!' },
-    nl: { title: 'REKENING', table: 'Tafel', timeIn: 'Binnenkomst', timeOut: 'Vertrek', item: 'Gerecht', qty: 'Aantal', amount: 'Bedrag', total: 'TOTAAL', thanks1: 'Bedankt voor uw bezoek aan Com Be Tram!', thanks2: 'Graag tot ziens!' },
-    se: { title: 'KVITTO', table: 'Bord', timeIn: 'Incheckning', timeOut: 'Utcheckning', item: 'Rätt', qty: 'Antal', amount: 'Belopp', total: 'TOTALT', thanks1: 'Tack för ditt besök hos Com Be Tram!', thanks2: 'Välkommen åter!' },
-    ph: { title: 'RECEIPT', table: 'Table', timeIn: 'Check-in', timeOut: 'Check-out', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', thanks1: 'Thank you for dining at Com Be Tram!', thanks2: 'We look forward to welcoming you again!' }
-};
-
-function escapeReceiptHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-}
-
-function formatReceiptDateTime(ts) {
-    const num = Number(ts);
-    if (!Number.isFinite(num) || num <= 0) return '--:--';
-    const d = new Date(num);
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mo = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    return `${hh}:${mm} - ${dd}/${mo}/${yyyy}`;
-}
-
-async function populatePrintReceipt(tab) {
-    const receiptEl = document.getElementById('print-receipt');
-    if (!receiptEl) return false;
-
-    const targetLang = currentBillLang || 'vi';
-    const langData = await getLangData(targetLang);
-    const meta = RECEIPT_I18N[targetLang] || RECEIPT_I18N.vi;
-    const isForeign = targetLang !== 'vi';
-
-    const my = getMergedOrder(tab);
-    const rowsHtml = [];
-    let total = 0;
-
-    for (const id in my) {
-        const itm = ITEM_MAP.get(Number(id));
-        const qty = Math.max(0, Number(my[id]) || 0);
-        if (!itm || qty <= 0) continue;
-        const lineTotal = itm.price * qty;
-        total += lineTotal;
-        const localizedName = (isForeign && langData.items?.[itm.id]) ? langData.items[itm.id] : itm.name;
-        const subNameHtml = (isForeign && localizedName !== itm.name)
-            ? `<span class="pr-item-subname">(${escapeReceiptHtml(itm.name)})</span>`
-            : '';
-        rowsHtml.push(`
-            <div class="pr-item-row">
-                <div class="pr-item-name">${escapeReceiptHtml(localizedName)}${subNameHtml}</div>
-                <div class="pr-item-qty">x${qty}</div>
-                <div class="pr-item-price">${lineTotal.toLocaleString()}đ</div>
-            </div>
-        `);
-    }
-
-    if (rowsHtml.length === 0) {
-        receiptEl.innerHTML = '';
-        return false;
-    }
-
-    const tableDisplay = escapeReceiptHtml(getTableDisplayName(tab));
-    const timeInStr = formatReceiptDateTime(data.times?.[tab]);
-    const timeOutStr = formatReceiptDateTime(getServerNow());
-
-    const docTitleHtml = isForeign
-        ? `<div class="pr-doc-title">${escapeReceiptHtml(meta.title)}</div><div class="pr-doc-subtitle">PHIẾU TÍNH TIỀN</div>`
-        : `<div class="pr-doc-title">PHIẾU TÍNH TIỀN</div>`;
-
-    const tableLabel = isForeign ? `${escapeReceiptHtml(meta.table)} / Bàn:` : 'Bàn:';
-    const timeInLabel = isForeign ? `${escapeReceiptHtml(meta.timeIn)} / Giờ vào:` : 'Giờ vào:';
-    const timeOutLabel = isForeign ? `${escapeReceiptHtml(meta.timeOut)} / Giờ ra:` : 'Giờ ra:';
-    const totalLabel = isForeign ? `${escapeReceiptHtml(meta.total)} / TỔNG:` : 'TỔNG CỘNG:';
-
-    const thanksHtml = isForeign
-        ? `<div class="pr-thanks-primary">${escapeReceiptHtml(meta.thanks1)}</div>
-           <div class="pr-thanks-secondary">${escapeReceiptHtml(meta.thanks2)}</div>
-           <div class="pr-thanks-secondary">Cảm ơn quý khách &amp; Hẹn gặp lại!</div>`
-        : `<div class="pr-thanks-primary">${escapeReceiptHtml(RECEIPT_I18N.vi.thanks1)}</div>
-           <div class="pr-thanks-secondary">${escapeReceiptHtml(RECEIPT_I18N.vi.thanks2)}</div>`;
-
-    receiptEl.innerHTML = `
-        <div class="pr-header">
-            <div class="pr-store-name">CƠM BÉ TRÂM</div>
-            ${docTitleHtml}
-        </div>
-        <div class="pr-meta">
-            <div class="pr-meta-row">
-                <span class="pr-meta-label">${tableLabel}</span>
-                <span class="pr-meta-val">${tableDisplay}</span>
-            </div>
-            <div class="pr-meta-row">
-                <span class="pr-meta-label">${timeInLabel}</span>
-                <span class="pr-meta-val">${escapeReceiptHtml(timeInStr)}</span>
-            </div>
-            <div class="pr-meta-row">
-                <span class="pr-meta-label">${timeOutLabel}</span>
-                <span class="pr-meta-val">${escapeReceiptHtml(timeOutStr)}</span>
-            </div>
-        </div>
-        <div class="pr-items-head">
-            <span>${isForeign ? `${escapeReceiptHtml(meta.item)} / Món` : 'Món'}</span>
-            <span>${escapeReceiptHtml(meta.qty)}</span>
-            <span>${escapeReceiptHtml(meta.amount)}</span>
-        </div>
-        <div class="pr-items-body">
-            ${rowsHtml.join('')}
-        </div>
-        <div class="pr-total-box">
-            <span class="pr-total-label">${totalLabel}</span>
-            <span class="pr-total-val">${total.toLocaleString()}đ</span>
-        </div>
-        <div class="pr-footer">
-            ${thanksHtml}
-        </div>
-    `;
-    return true;
-}
-
-async function printBill() {
-    if (!currentTab || !data.locked?.[currentTab]) return;
-    const tab = Number(currentTab);
-    if (!effectiveTableHasItems(tab)) {
-        showToast('Bàn chưa có món để in bill!', 'warning', 2400);
-        return;
-    }
-    triggerHaptic('nav');
-    const ok = await populatePrintReceipt(tab);
-    if (!ok) {
-        showToast('Bàn chưa có món để in bill!', 'warning', 2400);
-        return;
-    }
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            window.print();
-        });
-    });
-}
-
-window.addEventListener('beforeprint', () => {
-    if (currentTab && data.locked?.[currentTab]) {
-        populatePrintReceipt(Number(currentTab));
-    }
-});
 
 async function setLock(v) {
     if (!currentTab) return;
