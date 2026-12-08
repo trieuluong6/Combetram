@@ -478,7 +478,7 @@ function extractAppSourceLocation(rawText) {
     if (!rawText) return null;
     const str = String(rawText);
     if (/^(?:chrome|moz|safari-web)-extension:\/\//i.test(str)) return null;
-    const match = str.match(/((?:app|menu|dict)\.js|index\.html)(?:\?[^:\s)]*)?:(\d+)(?::(\d+))?/i);
+    const match = str.match(/((?:app|menu|dict|sound)\.js|index\.html)(?:\?[^:\s)]*)?:(\d+)(?::(\d+))?/i);
     if (match) {
         return `${match[1]}:${match[2]}`;
     }
@@ -497,7 +497,7 @@ function extractAppSourceLocation(rawText) {
         const target = event.target;
         if (target && target !== window && (target.tagName === 'SCRIPT' || target.tagName === 'IMG' || target.tagName === 'LINK')) {
             const rawUrl = target.src || target.href || '';
-            const assetMatch = rawUrl.match(/((?:app|menu|dict)\.js|style\.css|payment-qr\.png)/i);
+            const assetMatch = rawUrl.match(/((?:app|menu|dict|sound)\.js|style\.css|payment-qr\.png)/i);
             if (assetMatch) {
                 recordFbError('ASSET_ERR', `Không tải được tệp ${assetMatch[1]}`);
             }
@@ -1412,14 +1412,14 @@ function renderTicker(elementId, kind, value, changePct) {
 async function fetchBitcoinPrice() {
     const sources = [
         async () => {
-            const res = await fetchWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/stats', { cache: 'no-store' }, 5000);
+            const res = await fetchWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/stats', {}, 5000);
             if (!res.ok) throw new Error(`Coinbase HTTP ${res.status}`);
             const d = await res.json();
             const price = Number(d?.last), open = Number(d?.open);
             return { price, changePct: Number.isFinite(open) && open > 0 ? ((price - open) / open) * 100 : null };
         },
         async () => {
-            const res = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true', { cache: 'no-store' }, 5000);
+            const res = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true', {}, 5000);
             if (!res.ok) throw new Error(`CoinGecko HTTP ${res.status}`);
             const d = await res.json();
             return { price: Number(d?.bitcoin?.usd), changePct: Number(d?.bitcoin?.usd_24h_change) };
@@ -1441,7 +1441,7 @@ async function fetchBitcoinPrice() {
 
 async function fetchOilPrice() {
     try {
-        const res = await fetchWithTimeout('https://americasoilwatch.com/api/v1/wti', { cache: 'no-store' }, 4500);
+        const res = await fetchWithTimeout('https://americasoilwatch.com/api/v1/wti', {}, 4500);
         if (!res.ok) throw new Error(`AmericasOilWatch HTTP ${res.status}`);
         const d = await res.json();
         const price = Number(d?.priceUsd);
