@@ -1326,7 +1326,10 @@ function renderWeather(status, temp, windSpeed, windDir) {
     document.getElementById('w-arrow').style.transform = `rotate(${windDir}deg)`;
 }
 
+let lastWeatherFetchAt = 0;
 async function fetchRealtimeWeather() {
+    if (document.hidden) return;
+    lastWeatherFetchAt = Date.now();
     try {
         const lat = 16.0544, lon = 108.2022;
         const response = await fetchWithTimeout(
@@ -1409,7 +1412,10 @@ function renderTicker(elementId, kind, value, changePct) {
     }
 }
 
+let lastTickerFetchAt = 0;
 async function fetchBitcoinPrice() {
+    if (document.hidden) return;
+    lastTickerFetchAt = Date.now();
     const sources = [
         async () => {
             const res = await fetchWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/stats', {}, 5000);
@@ -1440,6 +1446,7 @@ async function fetchBitcoinPrice() {
 }
 
 async function fetchOilPrice() {
+    if (document.hidden) return;
     try {
         const res = await fetchWithTimeout('https://americasoilwatch.com/api/v1/wti', {}, 4500);
         if (!res.ok) throw new Error(`AmericasOilWatch HTTP ${res.status}`);
@@ -1585,6 +1592,9 @@ document.addEventListener('visibilitychange', () => {
         startWeatherFluctuationInterval();
         startClockInterval();
         runPeriodicMaintenance();
+        const resumeNow = Date.now();
+        if (resumeNow - lastWeatherFetchAt > 600000) fetchRealtimeWeather();
+        if (resumeNow - lastTickerFetchAt > 180000) { fetchBitcoinPrice(); fetchOilPrice(); }
         if (fbInspectorOpen && !fbInspectorTimer) {
             startInspectorPerfSampler();
             renderFirebaseInspector();
