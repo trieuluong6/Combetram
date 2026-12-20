@@ -26,6 +26,7 @@
     html.paper-flip-pending .flip-clock-container > .flip-colon { visibility: hidden !important; }
     </style>
     <link rel="stylesheet" href="style.css">
+    <style id="pos-print-page-style">@media print { @page { size: 58mm auto; margin: 0mm; } }</style>
     <script>window.__paperFlipFailsafe = setTimeout(() => document.documentElement.classList.remove('paper-flip-pending'), 3000);</script>
 </head>
 <body>
@@ -173,6 +174,18 @@
                                 <div class="arrow-head"></div>
                             </div>
                             <span style="white-space: nowrap; flex-shrink: 0;"><span id="bill-total">0</span>đ</span>
+                        </div>
+                        <div class="bill-print-bar">
+                            <button type="button" id="btn-print-bill" class="btn-print-bill" data-action="open-print-preview" aria-label="Xem trước và in bill nhiệt" title="Xem trước &amp; in bill nhiệt">
+                                <span class="btn-print-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M6 9V3h12v6"/>
+                                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                        <rect x="6" y="14" width="12" height="7" rx="1"/>
+                                    </svg>
+                                </span>
+                                <span class="btn-print-label">IN BILL</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -383,6 +396,57 @@
         </div>
     </div>
 </div>
+
+<div id="print-preview-backdrop" class="app-modal-backdrop print-preview-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="print-preview-title">
+    <div class="app-modal-card print-preview-card">
+        <div class="pp-header">
+            <div class="pp-title-wrap">
+                <span class="pp-title-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9V3h12v6"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="7" rx="1"/>
+                    </svg>
+                </span>
+                <span class="pp-title" id="print-preview-title">Xem trước in bill</span>
+            </div>
+            <button type="button" id="print-preview-close" class="fbi-close-btn" aria-label="Đóng xem trước in bill">✕</button>
+        </div>
+
+        <div class="pp-controls">
+            <div class="pp-width-group" role="group" aria-label="Khổ giấy in nhiệt">
+                <button type="button" class="pp-width-btn is-active" data-print-width="58" aria-pressed="true">58mm</button>
+                <button type="button" class="pp-width-btn" data-print-width="80" aria-pressed="false">80mm</button>
+            </div>
+            <label class="pp-qr-toggle" for="print-include-qr">
+                <input type="checkbox" id="print-include-qr" checked>
+                <span>Kèm VietQR</span>
+            </label>
+        </div>
+
+        <div id="print-status-note" class="pp-status-note hidden" role="status" aria-live="polite"></div>
+
+        <div class="pp-viewport" id="print-preview-viewport">
+            <div id="print-preview-paper" class="pos-receipt pos-receipt-preview" data-print-width="58" data-bill-lang="vi"></div>
+        </div>
+
+        <div class="pp-actions">
+            <button type="button" id="print-preview-cancel" class="app-modal-btn app-modal-btn-cancel">Đóng</button>
+            <button type="button" id="print-preview-confirm" class="app-modal-btn pp-btn-print">
+                <span class="btn-action-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9V3h12v6"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="7" rx="1"/>
+                    </svg>
+                </span>
+                <span id="print-preview-confirm-label">IN NGAY</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="print-receipt" class="pos-receipt" data-print-width="58" data-bill-lang="vi" aria-hidden="true"></div>
 
 <div id="app-toast-container" class="app-toast-container" aria-live="polite"></div>
 

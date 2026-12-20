@@ -79,13 +79,13 @@ function formatVietQrAddInfo(tab) {
     return (raw || `BAN ${tab}`).slice(0, 25);
 }
 
-function buildDynamicVietQrUrl(tab, amount, overrideAccountNo = '') {
+function buildDynamicVietQrUrl(tab, amount, overrideAccountNo = '', templateOverride = '') {
     const cleanAmount = Math.max(0, Math.round(Number(amount) || 0));
     if (cleanAmount <= 0) return '';
 
     const bankId = (VIETQR_CONFIG.bankId || '').trim();
     const accountNo = (overrideAccountNo || VIETQR_CONFIG.accountNo || '').trim();
-    const template = (VIETQR_CONFIG.template || 'compact2').trim();
+    const template = (templateOverride || VIETQR_CONFIG.template || 'compact2').trim();
     const accountName = (VIETQR_CONFIG.accountName || '').trim();
 
     if (!bankId || !accountNo) return '';
@@ -898,6 +898,11 @@ function showAppModal({
     });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            if (printPreviewOpen) {
+                e.preventDefault();
+                closePrintPreview();
+                return;
+            }
             if (fbInspectorOpen) {
                 e.preventDefault();
                 closeFirebaseInspector();
@@ -921,6 +926,7 @@ function showAppModal({
     }
     if (!shell) return;
     const blockEvent = (e) => {
+        if (e.target?.closest?.('#btn-print-bill')) return;
         e.preventDefault();
         e.stopPropagation();
         return false;
@@ -3022,6 +3028,9 @@ document.addEventListener('click', (e) => {
             case 'toggle-qr':
                 toggleBillQr();
                 break;
+            case 'open-print-preview':
+                openPrintPreview();
+                break;
             case 'pay-bill':
                 doPay();
                 break;
@@ -3252,6 +3261,7 @@ function handleSingleTableOrderSnapshot(rawKey, tableVal) {
         playUiSound('ting');
     }
     if (!wasLocalPay && prevHadItems && !nextHasItems && currentTab === tableId) {
+        if (printPreviewOpen) closePrintPreview();
         currentBillLang = 'vi';
         syncActiveLangButton('vi');
         showToast(`${getTableDisplayName(tableId)} vừa được thanh toán ở thiết bị khác!`, 'info', 3500);
@@ -3385,6 +3395,7 @@ function selectTable(n, options = {}) {
         return;
     }
     if (payingTables.has(Number(n))) return;
+    if (printPreviewOpen) closePrintPreview();
     resetBillQrView();
     const previousTab = currentTab;
     const wasOpenForSameTable = (currentTab === n);
@@ -4012,6 +4023,11 @@ async function renderBillAsync(tab) {
         tBox.classList.add('total-pop');
         setTimeout(() => tBox.classList.remove('total-pop'), 400);
     }
+    const printBtn = document.getElementById('btn-print-bill');
+    if (printBtn) {
+        printBtn.disabled = t <= 0;
+        printBtn.setAttribute('aria-disabled', String(t <= 0));
+    }
     updateDynamicVietQr(tab, t);
     requestAnimationFrame(() => {
         if (billViewMode === 'bill') {
@@ -4057,6 +4073,7 @@ async function setLock(v) {
         }
         await set(child(lockedRef, String(tab)), v ? true : null);
         if (!v) {
+            if (printPreviewOpen) closePrintPreview();
             currentBillLang = 'vi';
             syncActiveLangButton('vi');
             resetBillQrView();
@@ -4151,6 +4168,7 @@ async function doPay() {
         hasItems = true;
     }
 
+    if (printPreviewOpen) closePrintPreview();
     payingTables.add(tab);
     localPaymentEchoTables.add(tab);
     setPayButtonBusy(true);
@@ -4827,4 +4845,514 @@ function closeFirebaseInspector() {
             if (e.target === backdrop) closeFirebaseInspector();
         });
     }
+})();
+
+
+// ─── IN BILL NHIỆT 58MM / 80MM (XEM TRƯỚC + VIETQR qr_only) ──────────────
+const POS_RECEIPT_CONFIG = {
+    brand: 'CƠM BÉ TRÂM',
+    address: '',     // Điền địa chỉ quán nếu muốn hiển thị trên bill nhiệt
+    phone: '',       // Điền số điện thoại quán nếu muốn hiển thị trên bill nhiệt
+    bankLabel: 'VietQR • Techcombank (TCB)'
+};
+
+// Đồng bộ sát với ngôn ngữ thực tế của tên món trong dict.js
+// (be kế thừa nlItems -> tiếng Hà Lan; at kế thừa deItems -> tiếng Đức; sg/in/ph kế thừa enItems -> tiếng Anh)
+const POS_RECEIPT_I18N_BASE = {
+    vi: { title: 'HÓA ĐƠN THANH TOÁN', table: 'Bàn', timeIn: 'Giờ vào', timePrint: 'Giờ in', item: 'Món', qty: 'SL', amount: 'T.tiền', total: 'TỔNG CỘNG', scanQr: 'Quét mã để chuyển khoản', loadingQr: 'Đang tải VietQR...', ref: 'Nội dung', staticNote: 'QR tĩnh - khách tự nhập số tiền', thankYou: 'Cảm ơn quý khách! Hẹn gặp lại.' },
+    en: { title: 'PAYMENT RECEIPT', table: 'Table', timeIn: 'Check-in', timePrint: 'Printed', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', scanQr: 'Scan to pay via VietQR', loadingQr: 'Loading VietQR...', ref: 'Ref', staticNote: 'Static QR - enter amount manually', thankYou: 'Thank you! See you again.' },
+    fr: { title: 'TICKET DE PAIEMENT', table: 'Table', timeIn: 'Arrivée', timePrint: 'Imprimé', item: 'Article', qty: 'Qté', amount: 'Montant', total: 'TOTAL', scanQr: 'Scannez pour payer (VietQR)', loadingQr: 'Chargement VietQR...', ref: 'Réf', staticNote: 'QR statique - saisir le montant', thankYou: 'Merci ! À bientôt.' },
+    kr: { title: '결제 영수증', table: '테이블', timeIn: '입장', timePrint: '출력', item: '메뉴', qty: '수량', amount: '금액', total: '합계', scanQr: 'VietQR 스캔 결제', loadingQr: 'VietQR 불러오는 중...', ref: '입금내용', staticNote: '고정 QR - 금액 직접 입력', thankYou: '감사합니다! 또 오세요.' },
+    jp: { title: 'お会計伝票', table: 'テーブル', timeIn: '入店', timePrint: '印刷', item: '品名', qty: '数', amount: '金額', total: '合計', scanQr: 'VietQRをスキャンして支払う', loadingQr: 'VietQR読込中...', ref: '備考', staticNote: '静的QR・金額を手入力', thankYou: 'ありがとうございます！またお越しください。' },
+    th: { title: 'ใบเสร็จรับเงิน', table: 'โต๊ะ', timeIn: 'เข้า', timePrint: 'พิมพ์', item: 'รายการ', qty: 'จำนวน', amount: 'รวมเงิน', total: 'รวมทั้งสิ้น', scanQr: 'สแกนจ่ายผ่าน VietQR', loadingQr: 'กำลังโหลด VietQR...', ref: 'บันทึก', staticNote: 'QR คงที่ - กรอกยอดเงินเอง', thankYou: 'ขอบคุณครับ/ค่ะ แล้วพบกันใหม่' },
+    it: { title: 'RICEVUTA DI PAGAMENTO', table: 'Tavolo', timeIn: 'Ingresso', timePrint: 'Stampato', item: 'Piatto', qty: 'Q.tà', amount: 'Importo', total: 'TOTALE', scanQr: 'Scansiona per pagare (VietQR)', loadingQr: 'Caricamento VietQR...', ref: 'Causale', staticNote: 'QR statico - inserisci importo', thankYou: 'Grazie! A presto.' },
+    pt: { title: 'RECIBO DE PAGAMENTO', table: 'Mesa', timeIn: 'Entrada', timePrint: 'Impresso', item: 'Item', qty: 'Qtd', amount: 'Valor', total: 'TOTAL', scanQr: 'Escaneie para pagar (VietQR)', loadingQr: 'Carregando VietQR...', ref: 'Ref', staticNote: 'QR estático - digite o valor', thankYou: 'Obrigado! Volte sempre.' },
+    es: { title: 'RECIBO DE PAGO', table: 'Mesa', timeIn: 'Entrada', timePrint: 'Impreso', item: 'Plato', qty: 'Cant', amount: 'Importe', total: 'TOTAL', scanQr: 'Escanear para pagar (VietQR)', loadingQr: 'Cargando VietQR...', ref: 'Ref', staticNote: 'QR estático - ingrese el monto', thankYou: '¡Gracias! Vuelva pronto.' },
+    cn: { title: '结账单', table: '桌号', timeIn: '开台', timePrint: '打印', item: '菜品', qty: '数量', amount: '金额', total: '总计', scanQr: '扫码支付 (VietQR)', loadingQr: '正在加载 VietQR...', ref: '附言', staticNote: '静态二维码・请手动输入金额', thankYou: '谢谢惠顾，欢迎再来！' },
+    tw: { title: '結帳單', table: '桌號', timeIn: '開桌', timePrint: '列印', item: '品項', qty: '數量', amount: '金額', total: '總計', scanQr: '掃碼付款 (VietQR)', loadingQr: '正在載入 VietQR...', ref: '備註', staticNote: '靜態QR・請手動輸入金額', thankYou: '謝謝光臨，歡迎再來！' },
+    de: { title: 'ZAHLUNGSBELEG', table: 'Tisch', timeIn: 'Beginn', timePrint: 'Gedruckt', item: 'Artikel', qty: 'Anz', amount: 'Betrag', total: 'GESAMT', scanQr: 'Scannen & per VietQR zahlen', loadingQr: 'VietQR wird geladen...', ref: 'Ref', staticNote: 'Statischer QR - Betrag eingeben', thankYou: 'Vielen Dank! Bis bald.' },
+    ru: { title: 'СЧЁТ К ОПЛАТЕ', table: 'Стол', timeIn: 'Начало', timePrint: 'Печать', item: 'Блюдо', qty: 'Кол', amount: 'Сумма', total: 'ИТОГО', scanQr: 'Сканируйте для оплаты (VietQR)', loadingQr: 'Загрузка VietQR...', ref: 'Назн.', staticNote: 'Статический QR - введите сумму', thankYou: 'Спасибо! Ждём вас снова.' },
+    hu: { title: 'FIZETÉSI BIZONYLAT', table: 'Asztal', timeIn: 'Érkezés', timePrint: 'Nyomtatva', item: 'Tétel', qty: 'Db', amount: 'Összeg', total: 'ÖSSZESEN', scanQr: 'Beolvasás fizetéshez (VietQR)', loadingQr: 'VietQR betöltése...', ref: 'Közl.', staticNote: 'Statikus QR - adja meg az összeget', thankYou: 'Köszönjük! Várjuk vissza.' },
+    id: { title: 'STRUK PEMBAYARAN', table: 'Meja', timeIn: 'Masuk', timePrint: 'Cetak', item: 'Menu', qty: 'Jml', amount: 'Total', total: 'TOTAL', scanQr: 'Pindai untuk bayar (VietQR)', loadingQr: 'Memuat VietQR...', ref: 'Ket.', staticNote: 'QR statis - masukkan nominal', thankYou: 'Terima kasih! Sampai jumpa.' },
+    my: { title: 'RESIT PEMBAYARAN', table: 'Meja', timeIn: 'Masuk', timePrint: 'Cetak', item: 'Menu', qty: 'Kuant.', amount: 'Amaun', total: 'JUMLAH', scanQr: 'Imbas untuk bayar (VietQR)', loadingQr: 'Memuatkan VietQR...', ref: 'Ruj.', staticNote: 'QR statik - masukkan jumlah', thankYou: 'Terima kasih! Jumpa lagi.' },
+    fi: { title: 'MAKSUTOSITE', table: 'Pöytä', timeIn: 'Aloitettu', timePrint: 'Tulostettu', item: 'Tuote', qty: 'Kpl', amount: 'Summa', total: 'YHTEENSÄ', scanQr: 'Skannaa ja maksa (VietQR)', loadingQr: 'Ladataan VietQR...', ref: 'Viite', staticNote: 'Staattinen QR - syötä summa', thankYou: 'Kiitos! Tervetuloa uudelleen.' },
+    nl: { title: 'BETALINGSBON', table: 'Tafel', timeIn: 'Binnen', timePrint: 'Geprint', item: 'Gerecht', qty: 'Aantal', amount: 'Bedrag', total: 'TOTAAL', scanQr: 'Scan om te betalen (VietQR)', loadingQr: 'VietQR laden...', ref: 'Ref', staticNote: 'Statische QR - voer bedrag in', thankYou: 'Bedankt! Tot ziens.' },
+    se: { title: 'BETALNINGSKVITTO', table: 'Bord', timeIn: 'Start', timePrint: 'Utskrivet', item: 'Rätt', qty: 'Ant', amount: 'Belopp', total: 'TOTALT', scanQr: 'Skanna för att betala (VietQR)', loadingQr: 'Laddar VietQR...', ref: 'Ref', staticNote: 'Statisk QR - ange belopp', thankYou: 'Tack! Välkommen åter.' }
+};
+
+const POS_RECEIPT_I18N = {
+    ...POS_RECEIPT_I18N_BASE,
+    be: POS_RECEIPT_I18N_BASE.nl,
+    at: POS_RECEIPT_I18N_BASE.de,
+    sg: POS_RECEIPT_I18N_BASE.en,
+    in: POS_RECEIPT_I18N_BASE.en,
+    ph: POS_RECEIPT_I18N_BASE.en
+};
+
+let printPreviewOpen = false;
+let printPaperWidth = '58';
+let printIncludeQr = true;
+let printSnapshot = null;
+let printQrState = { src: '', accountNo: '', isFallback: false, ready: true, loading: false, requestId: 0 };
+let activePrintQrWaiter = null;
+let isPrintingNow = false;
+let lastPrintTriggerEl = null;
+
+(function loadPrintPreferences() {
+    try {
+        const savedW = localStorage.getItem('combetram_print_width');
+        if (savedW === '58' || savedW === '80') printPaperWidth = savedW;
+        const savedQr = localStorage.getItem('combetram_print_qr');
+        if (savedQr === '0') printIncludeQr = false;
+        else if (savedQr === '1') printIncludeQr = true;
+    } catch (e) {}
+})();
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatReceiptDateTime(ts) {
+    const num = Number(ts);
+    if (!Number.isFinite(num) || num <= 0) return '';
+    const d = new Date(num);
+    const pad = (v) => String(v).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function getReceiptTableLabel(tab, lang) {
+    const num = Number(tab);
+    if (lang === 'vi') return getTableDisplayName(num);
+    if (num === 7) return '#7 (Porch)';
+    if (num === 8) return '#8 (Outdoor L)';
+    if (num === 9) return '#9 (Outdoor R)';
+    return `#${num}`;
+}
+
+function getReceiptI18n(lang) {
+    return POS_RECEIPT_I18N[lang] || POS_RECEIPT_I18N.vi;
+}
+
+function syncPrintPageSize(width = printPaperWidth) {
+    const w = width === '80' ? '80' : '58';
+    printPaperWidth = w;
+    const styleEl = document.getElementById('pos-print-page-style');
+    if (styleEl) {
+        styleEl.textContent = `@media print { @page { size: ${w}mm auto; margin: 0mm; } }`;
+    }
+    const previewPaper = document.getElementById('print-preview-paper');
+    const hiddenReceipt = document.getElementById('print-receipt');
+    if (previewPaper) previewPaper.dataset.printWidth = w;
+    if (hiddenReceipt) hiddenReceipt.dataset.printWidth = w;
+
+    document.querySelectorAll('.pp-width-btn[data-print-width]').forEach((btn) => {
+        const active = btn.dataset.printWidth === w;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+    });
+}
+
+function setPrintStatusNote(text = '', isInfo = false) {
+    const note = document.getElementById('print-status-note');
+    if (!note) return;
+    if (!text) {
+        note.textContent = '';
+        note.classList.add('hidden');
+        note.classList.remove('is-info');
+        return;
+    }
+    note.textContent = text;
+    note.classList.toggle('is-info', Boolean(isInfo));
+    note.classList.remove('hidden');
+}
+
+function buildThermalReceiptHtml(snapshot, includeQr, qrInfo) {
+    const labels = getReceiptI18n(snapshot.lang);
+    const contactLines = [];
+    if (POS_RECEIPT_CONFIG.address) {
+        contactLines.push(`<div class="pr-contact">${escapeHtml(POS_RECEIPT_CONFIG.address)}</div>`);
+    }
+    if (POS_RECEIPT_CONFIG.phone) {
+        contactLines.push(`<div class="pr-contact">${escapeHtml(POS_RECEIPT_CONFIG.phone)}</div>`);
+    }
+
+    const metaRows = [
+        `<div class="pr-meta-row"><span class="pr-meta-label">${escapeHtml(labels.table)}:</span><span class="pr-meta-val">${escapeHtml(snapshot.tableLabel)}</span></div>`
+    ];
+    if (snapshot.timeInStr) {
+        metaRows.push(`<div class="pr-meta-row"><span class="pr-meta-label">${escapeHtml(labels.timeIn)}:</span><span class="pr-meta-val">${escapeHtml(snapshot.timeInStr)}</span></div>`);
+    }
+    metaRows.push(`<div class="pr-meta-row"><span class="pr-meta-label">${escapeHtml(labels.timePrint)}:</span><span class="pr-meta-val">${escapeHtml(snapshot.timePrintStr)}</span></div>`);
+
+    const rowsHtml = snapshot.items.map((item) => {
+        const unitSub = item.qty > 1
+            ? `<span class="pr-item-unit">${escapeHtml(item.unitPrice.toLocaleString('vi-VN'))}đ × ${item.qty}</span>`
+            : '';
+        return `<tr>
+            <td class="pr-col-item"><span class="pr-item-name">${escapeHtml(item.name)}</span>${unitSub}</td>
+            <td class="pr-col-qty">${item.qty}</td>
+            <td class="pr-col-amt">${escapeHtml(item.lineTotal.toLocaleString('vi-VN'))}đ</td>
+        </tr>`;
+    }).join('');
+
+    let qrSectionHtml = '';
+    if (includeQr && (qrInfo?.loading || qrInfo?.src)) {
+        const qrVisualHtml = qrInfo.loading
+            ? `<div class="pr-qr-placeholder">${escapeHtml(labels.loadingQr)}</div>`
+            : `<img class="pr-qr-img" src="${escapeHtml(qrInfo.src)}" alt="VietQR" decoding="sync" draggable="false">`;
+        const infoLines = [];
+        infoLines.push(`<div><strong>${escapeHtml(POS_RECEIPT_CONFIG.bankLabel)}</strong></div>`);
+        if (VIETQR_CONFIG.accountName) {
+            infoLines.push(`<div>${escapeHtml(VIETQR_CONFIG.accountName)}</div>`);
+        }
+        if (!qrInfo.loading && qrInfo.accountNo && !qrInfo.isFallback && qrInfo.accountNo === VIETQR_CONFIG.fallbackAccountNo) {
+            infoLines.push(`<div>STK: <strong>${escapeHtml(qrInfo.accountNo)}</strong></div>`);
+        }
+        if (!qrInfo.loading && !qrInfo.isFallback && snapshot.addInfo) {
+            infoLines.push(`<div>${escapeHtml(labels.ref)}: <strong>${escapeHtml(snapshot.addInfo)}</strong></div>`);
+        }
+        const fallbackBadge = (!qrInfo.loading && qrInfo.isFallback)
+            ? `<div class="pr-qr-fallback">${escapeHtml(labels.staticNote)}</div>`
+            : '';
+        qrSectionHtml = `<hr class="pr-divider">
+        <div class="pr-qr-block">
+            <div class="pr-qr-title">${escapeHtml(labels.scanQr)}</div>
+            <div class="pr-qr-frame">${qrVisualHtml}</div>
+            <div class="pr-qr-info">${infoLines.join('')}</div>
+            ${fallbackBadge}
+        </div>`;
+    }
+
+    return `
+        <div class="pr-header">
+            <div class="pr-brand">${escapeHtml(POS_RECEIPT_CONFIG.brand)}</div>
+            ${contactLines.join('')}
+            <div class="pr-doc-title">${escapeHtml(labels.title)}</div>
+        </div>
+        <hr class="pr-divider">
+        <div class="pr-meta">${metaRows.join('')}</div>
+        <hr class="pr-divider">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th class="pr-col-item">${escapeHtml(labels.item)}</th>
+                    <th class="pr-col-qty">${escapeHtml(labels.qty)}</th>
+                    <th class="pr-col-amt">${escapeHtml(labels.amount)}</th>
+                </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+        </table>
+        <hr class="pr-divider pr-divider-solid">
+        <div class="pr-total-row">
+            <span>${escapeHtml(labels.total)}</span>
+            <span class="pr-total-amt">${escapeHtml(snapshot.total.toLocaleString('vi-VN'))}đ</span>
+        </div>
+        ${qrSectionHtml}
+        <hr class="pr-divider">
+        <div class="pr-footer">${escapeHtml(labels.thankYou)}</div>
+    `;
+}
+
+function renderReceiptTargets() {
+    if (!printSnapshot) return;
+    const html = buildThermalReceiptHtml(printSnapshot, printIncludeQr, printQrState);
+    const previewPaper = document.getElementById('print-preview-paper');
+    const hiddenReceipt = document.getElementById('print-receipt');
+    if (previewPaper) {
+        previewPaper.dataset.printWidth = printPaperWidth;
+        previewPaper.dataset.billLang = printSnapshot.lang;
+        previewPaper.innerHTML = html;
+    }
+    if (hiddenReceipt) {
+        hiddenReceipt.dataset.printWidth = printPaperWidth;
+        hiddenReceipt.dataset.billLang = printSnapshot.lang;
+        hiddenReceipt.innerHTML = html;
+    }
+    const confirmBtn = document.getElementById('print-preview-confirm');
+    const confirmLabel = document.getElementById('print-preview-confirm-label');
+    if (confirmBtn && confirmLabel) {
+        confirmBtn.disabled = isPrintingNow;
+        confirmLabel.textContent = isPrintingNow ? 'ĐANG IN...' : 'IN NGAY';
+    }
+}
+
+function loadPrintQrCandidates(requestId, candidates, idx = 0) {
+    if (requestId !== printQrState.requestId) return;
+    if (idx >= candidates.length) {
+        printQrState = {
+            ...printQrState,
+            src: initialStaticQrSrc || '',
+            accountNo: '',
+            isFallback: Boolean(initialStaticQrSrc),
+            ready: true,
+            loading: false
+        };
+        if (initialStaticQrSrc) {
+            setPrintStatusNote('Không tải được VietQR động — đang dùng QR tĩnh dự phòng (khách tự nhập số tiền).', false);
+        } else {
+            setPrintStatusNote('Không tải được mã VietQR. Bạn vẫn có thể in bill không kèm QR.', false);
+        }
+        renderReceiptTargets();
+        if (activePrintQrWaiter && activePrintQrWaiter.requestId === requestId) {
+            const done = activePrintQrWaiter.resolve;
+            activePrintQrWaiter = null;
+            done();
+        }
+        return;
+    }
+
+    const candidate = candidates[idx];
+    const img = new Image();
+    img.onload = () => {
+        if (requestId !== printQrState.requestId) return;
+        const finish = () => {
+            if (requestId !== printQrState.requestId) return;
+            printQrState = {
+                ...printQrState,
+                src: candidate.url,
+                accountNo: candidate.accountNo,
+                isFallback: false,
+                ready: true,
+                loading: false
+            };
+            setPrintStatusNote('', false);
+            renderReceiptTargets();
+            if (activePrintQrWaiter && activePrintQrWaiter.requestId === requestId) {
+                const done = activePrintQrWaiter.resolve;
+                activePrintQrWaiter = null;
+                done();
+            }
+        };
+        if (typeof img.decode === 'function') {
+            img.decode().then(finish).catch(finish);
+        } else {
+            finish();
+        }
+    };
+    img.onerror = () => {
+        if (requestId !== printQrState.requestId) return;
+        loadPrintQrCandidates(requestId, candidates, idx + 1);
+    };
+    img.src = candidate.url;
+}
+
+function startPrintQrPreload(tab, totalAmount) {
+    const requestId = printQrState.requestId + 1;
+    if (!printIncludeQr || totalAmount <= 0) {
+        printQrState = { src: '', accountNo: '', isFallback: false, ready: true, loading: false, requestId };
+        setPrintStatusNote('', false);
+        return;
+    }
+
+    const candidates = [];
+    const primaryAcc = (VIETQR_CONFIG.accountNo || '').trim();
+    const fallbackAcc = (VIETQR_CONFIG.fallbackAccountNo || '').trim();
+    const primaryUrl = buildDynamicVietQrUrl(tab, totalAmount, primaryAcc, 'qr_only');
+    if (primaryUrl) candidates.push({ url: primaryUrl, accountNo: primaryAcc });
+    if (fallbackAcc && fallbackAcc !== primaryAcc) {
+        const fallbackUrl = buildDynamicVietQrUrl(tab, totalAmount, fallbackAcc, 'qr_only');
+        if (fallbackUrl && fallbackUrl !== primaryUrl) {
+            candidates.push({ url: fallbackUrl, accountNo: fallbackAcc });
+        }
+    }
+
+    printQrState = {
+        src: candidates.length > 0 ? '' : (initialStaticQrSrc || ''),
+        accountNo: '',
+        isFallback: candidates.length === 0 && Boolean(initialStaticQrSrc),
+        ready: candidates.length === 0,
+        loading: candidates.length > 0,
+        requestId
+    };
+    if (candidates.length > 0) {
+        setPrintStatusNote('Đang tải VietQR nét cao (qr_only) cho máy in nhiệt...', true);
+        loadPrintQrCandidates(requestId, candidates, 0);
+    } else if (initialStaticQrSrc) {
+        setPrintStatusNote('Dùng QR tĩnh dự phòng — khách tự nhập số tiền.', false);
+    }
+}
+
+async function openPrintPreview() {
+    if (!currentTab || !data.locked?.[currentTab]) return;
+    const tab = Number(currentTab);
+    const mergedOrder = getMergedOrder(tab);
+    const rawItems = [];
+    let total = 0;
+
+    for (const id in mergedOrder) {
+        const itm = ITEM_MAP.get(Number(id));
+        const qty = Math.max(0, Number(mergedOrder[id]) || 0);
+        if (!itm || qty <= 0) continue;
+        const lineTotal = itm.price * qty;
+        total += lineTotal;
+        rawItems.push({ id: itm.id, viName: itm.name, unitPrice: itm.price, qty, lineTotal });
+    }
+
+    if (rawItems.length === 0 || total <= 0) {
+        showToast('Bàn chưa có món nào để in bill!', 'warning', 2500);
+        return;
+    }
+
+    triggerHaptic('nav');
+    lastPrintTriggerEl = document.getElementById('btn-print-bill');
+    const targetLang = currentBillLang || 'vi';
+    const langData = await getLangData(targetLang);
+    if (currentTab !== tab || !data.locked?.[tab]) return;
+
+    const items = rawItems.map((entry) => ({
+        name: (targetLang !== 'vi' && langData.items?.[entry.id]) ? langData.items[entry.id] : entry.viName,
+        unitPrice: entry.unitPrice,
+        qty: entry.qty,
+        lineTotal: entry.lineTotal
+    }));
+
+    printSnapshot = {
+        tab,
+        lang: targetLang,
+        tableLabel: getReceiptTableLabel(tab, targetLang),
+        addInfo: formatVietQrAddInfo(tab),
+        timeInStr: formatReceiptDateTime(data.times?.[tab]),
+        timePrintStr: formatReceiptDateTime(getServerNow()),
+        items,
+        total
+    };
+
+    const backdrop = document.getElementById('print-preview-backdrop');
+    const qrCheckbox = document.getElementById('print-include-qr');
+    if (qrCheckbox) qrCheckbox.checked = printIncludeQr;
+    syncPrintPageSize(printPaperWidth);
+
+    printPreviewOpen = true;
+    startPrintQrPreload(tab, total);
+    renderReceiptTargets();
+    if (backdrop) backdrop.classList.remove('hidden');
+    requestAnimationFrame(() => document.getElementById('print-preview-confirm')?.focus());
+}
+
+function closePrintPreview() {
+    const backdrop = document.getElementById('print-preview-backdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+    printPreviewOpen = false;
+    isPrintingNow = false;
+    printQrState.requestId += 1;
+    printQrState.loading = false;
+    if (activePrintQrWaiter) {
+        const done = activePrintQrWaiter.resolve;
+        activePrintQrWaiter = null;
+        done();
+    }
+    setPrintStatusNote('', false);
+    if (lastPrintTriggerEl && document.contains(lastPrintTriggerEl) && !lastPrintTriggerEl.disabled) {
+        try { lastPrintTriggerEl.focus({ preventScroll: true }); } catch (e) {}
+    }
+    lastPrintTriggerEl = null;
+}
+
+function invokeWindowPrint() {
+    renderReceiptTargets();
+    syncPrintPageSize(printPaperWidth);
+    const finishPrint = () => {
+        isPrintingNow = false;
+        renderReceiptTargets();
+    };
+    const afterPrintHandler = () => {
+        window.removeEventListener('afterprint', afterPrintHandler);
+        finishPrint();
+    };
+    window.addEventListener('afterprint', afterPrintHandler);
+    setTimeout(() => {
+        if (isPrintingNow) {
+            window.removeEventListener('afterprint', afterPrintHandler);
+            finishPrint();
+        }
+    }, 3000);
+    try {
+        window.print();
+    } catch (err) {
+        window.removeEventListener('afterprint', afterPrintHandler);
+        recordFbError('PRINT_ERR', err?.message || 'Lỗi gọi hộp thoại in', printSnapshot?.tab || null);
+        showToast('Trình duyệt không hỗ trợ lệnh in tự động.', 'error', 3000);
+        finishPrint();
+    }
+}
+
+function executeThermalPrint() {
+    if (!printSnapshot || isPrintingNow) return;
+    triggerHaptic('nav');
+    isPrintingNow = true;
+    renderReceiptTargets();
+
+    // Nếu QR đã sẵn sàng (hoặc tắt QR) thì gọi window.print() đồng bộ để giữ user-gesture trên iOS Safari
+    if (!printIncludeQr || printQrState.ready || !printQrState.loading) {
+        invokeWindowPrint();
+        return;
+    }
+
+    const reqId = printQrState.requestId;
+    setPrintStatusNote('Đang chờ VietQR tải xong trước khi mở hộp thoại in...', true);
+    const waitPromise = new Promise((resolve) => {
+        const timer = setTimeout(() => {
+            if (activePrintQrWaiter?.requestId === reqId) {
+                activePrintQrWaiter = null;
+                resolve();
+            }
+        }, 3200);
+        activePrintQrWaiter = {
+            requestId: reqId,
+            resolve: () => {
+                clearTimeout(timer);
+                resolve();
+            }
+        };
+    });
+
+    waitPromise.then(() => {
+        if (!printPreviewOpen) {
+            isPrintingNow = false;
+            return;
+        }
+        invokeWindowPrint();
+    });
+}
+
+(function bindPrintPreviewEvents() {
+    const backdrop = document.getElementById('print-preview-backdrop');
+    const closeBtn = document.getElementById('print-preview-close');
+    const cancelBtn = document.getElementById('print-preview-cancel');
+    const confirmBtn = document.getElementById('print-preview-confirm');
+    const qrCheckbox = document.getElementById('print-include-qr');
+
+    if (closeBtn) closeBtn.addEventListener('click', closePrintPreview);
+    if (cancelBtn) cancelBtn.addEventListener('click', closePrintPreview);
+    if (confirmBtn) confirmBtn.addEventListener('click', executeThermalPrint);
+    if (backdrop) {
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closePrintPreview();
+        });
+    }
+    if (qrCheckbox) {
+        qrCheckbox.addEventListener('change', () => {
+            printIncludeQr = Boolean(qrCheckbox.checked);
+            try { localStorage.setItem('combetram_print_qr', printIncludeQr ? '1' : '0'); } catch (e) {}
+            if (printSnapshot) {
+                startPrintQrPreload(printSnapshot.tab, printSnapshot.total);
+                renderReceiptTargets();
+            }
+        });
+    }
+    document.querySelectorAll('.pp-width-btn[data-print-width]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const nextW = btn.dataset.printWidth === '80' ? '80' : '58';
+            try { localStorage.setItem('combetram_print_width', nextW); } catch (e) {}
+            syncPrintPageSize(nextW);
+            renderReceiptTargets();
+        });
+    });
+
+    syncPrintPageSize(printPaperWidth);
 })();
