@@ -2337,7 +2337,7 @@ body.dark-mode .pp-btn-print {
 
 .pr-header {
     text-align: center;
-    margin-bottom: 2.2mm;
+    margin-bottom: 1.4mm;
 }
 .pr-brand {
     font-size: 1.32em;
@@ -2354,26 +2354,40 @@ body.dark-mode .pp-btn-print {
     font-size: 1.02em;
     font-weight: 800;
     letter-spacing: 0.03em;
-    margin-top: 1.4mm;
+    margin-top: 0.9mm;
     text-transform: uppercase;
 }
 .pr-divider {
     border: none;
-    border-top: 1px dashed #000;
-    margin: 2mm 0;
+    border-top: 1.25px dashed #000;
+    margin: 1.8mm 0;
 }
 .pr-divider-solid {
-    border-top: 1.5px solid #000;
+    border-top: 2px solid #000;
+    margin: 1.6mm 0 1.2mm;
+}
+.pr-table-name {
+    text-align: center;
+    font-size: 1.18em;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    line-height: 1.25;
+    color: #000;
+    margin: 0.4mm 0 2.6mm;
 }
 .pr-meta {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.7mm;
-    font-size: 0.88em;
+    font-size: 0.92em;
+    text-align: center;
+    margin: 0.4mm 0 2.4mm;
 }
 .pr-meta-row {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: baseline;
     gap: 2mm;
 }
@@ -2382,8 +2396,8 @@ body.dark-mode .pp-btn-print {
     flex-shrink: 0;
 }
 .pr-meta-val {
-    font-weight: 700;
-    text-align: right;
+    font-weight: 900;
+    text-align: center;
     color: #000;
 }
 .pr-table {
@@ -2392,48 +2406,60 @@ body.dark-mode .pp-btn-print {
     table-layout: fixed;
     font-size: 0.92em;
 }
+.pr-table th,
+.pr-table td {
+    box-sizing: border-box;
+}
 .pr-table th {
     font-size: 0.86em;
     font-weight: 800;
-    padding: 0 0 1.2mm;
-    border-bottom: 1px solid #000;
+    padding: 0 0 1.4mm;
+    border-bottom: 2px solid #000;
     text-align: left;
     vertical-align: bottom;
 }
+.pr-table th.pr-col-item,
+.pr-table td.pr-col-item {
+    padding-right: 1mm;
+}
 .pr-table th.pr-col-qty,
 .pr-table td.pr-col-qty {
-    width: 24px;
+    width: 26px;
     text-align: center;
-    padding-left: 1mm;
-    padding-right: 1mm;
+    padding-left: 0.8mm;
+    padding-right: 0.8mm;
     white-space: nowrap;
 }
 .pos-receipt[data-print-width="80"] .pr-table th.pr-col-qty,
 .pos-receipt[data-print-width="80"] .pr-table td.pr-col-qty {
-    width: 34px;
+    width: 38px;
 }
 .pr-table th.pr-col-amt,
 .pr-table td.pr-col-amt {
-    width: 58px;
+    width: 64px;
     text-align: right;
+    padding-left: 0.8mm;
     white-space: nowrap;
 }
 .pos-receipt[data-print-width="80"] .pr-table th.pr-col-amt,
 .pos-receipt[data-print-width="80"] .pr-table td.pr-col-amt {
-    width: 76px;
+    width: 84px;
 }
 .pr-table tbody tr {
     break-inside: avoid;
     page-break-inside: avoid;
 }
 .pr-table td {
-    padding: 1.4mm 0;
+    padding: 1.1mm 0;
     vertical-align: top;
-    border-bottom: 1px dotted #000;
+    border-bottom: none;
     color: #000;
 }
+.pr-table tbody tr:first-child td {
+    padding-top: 1.6mm;
+}
 .pr-table tbody tr:last-child td {
-    border-bottom: none;
+    padding-bottom: 0;
 }
 .pr-item-name {
     font-weight: 600;
@@ -2455,7 +2481,7 @@ body.dark-mode .pp-btn-print {
     justify-content: space-between;
     align-items: baseline;
     gap: 2mm;
-    padding: 1.2mm 0;
+    padding: 0.6mm 0 1mm;
     font-size: 1.18em;
     font-weight: 900;
     color: #000;
@@ -2465,7 +2491,7 @@ body.dark-mode .pp-btn-print {
     flex-shrink: 0;
 }
 .pr-qr-block {
-    margin-top: 2mm;
+    margin-top: 1.6mm;
     text-align: center;
     break-inside: avoid;
     page-break-inside: avoid;
@@ -2535,9 +2561,20 @@ body.dark-mode .pp-btn-print {
     display: inline-block;
 }
 .pr-footer {
-    margin-top: 2.5mm;
+    margin-top: 1.4mm;
     text-align: center;
     font-size: 0.88em;
+    font-weight: 700;
+    color: #000;
+}
+.pr-print-time {
+    font-size: 0.88em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.8mm;
+    color: #000;
+}
+.pr-thanks {
     font-weight: 700;
     color: #000;
 }

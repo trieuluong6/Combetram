@@ -4859,7 +4859,7 @@ const POS_RECEIPT_CONFIG = {
 // Đồng bộ sát với ngôn ngữ thực tế của tên món trong dict.js
 // (be kế thừa nlItems -> tiếng Hà Lan; at kế thừa deItems -> tiếng Đức; sg/in/ph kế thừa enItems -> tiếng Anh)
 const POS_RECEIPT_I18N_BASE = {
-    vi: { title: 'HÓA ĐƠN THANH TOÁN', table: 'Bàn', timeIn: 'Giờ vào', timePrint: 'Giờ in', item: 'Món', qty: 'SL', amount: 'T.tiền', total: 'TỔNG CỘNG', scanQr: 'Quét mã để chuyển khoản', loadingQr: 'Đang tải VietQR...', ref: 'Nội dung', staticNote: 'QR tĩnh - khách tự nhập số tiền', thankYou: 'Cảm ơn quý khách! Hẹn gặp lại.' },
+    vi: { title: 'HÓA ĐƠN THANH TOÁN', table: 'Bàn', timeIn: 'Giờ vào', timePrint: 'Giờ in', item: 'Món', qty: 'SL', amount: 'Thành tiền', total: 'TỔNG CỘNG', scanQr: 'Quét mã để chuyển khoản', loadingQr: 'Đang tải VietQR...', ref: 'Nội dung', staticNote: 'QR tĩnh - khách tự nhập số tiền', thankYou: 'Cảm ơn quý khách! Hẹn gặp lại.' },
     en: { title: 'PAYMENT RECEIPT', table: 'Table', timeIn: 'Check-in', timePrint: 'Printed', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', scanQr: 'Scan to pay via VietQR', loadingQr: 'Loading VietQR...', ref: 'Ref', staticNote: 'Static QR - enter amount manually', thankYou: 'Thank you! See you again.' },
     fr: { title: 'TICKET DE PAIEMENT', table: 'Table', timeIn: 'Arrivée', timePrint: 'Imprimé', item: 'Article', qty: 'Qté', amount: 'Montant', total: 'TOTAL', scanQr: 'Scannez pour payer (VietQR)', loadingQr: 'Chargement VietQR...', ref: 'Réf', staticNote: 'QR statique - saisir le montant', thankYou: 'Merci ! À bientôt.' },
     kr: { title: '결제 영수증', table: '테이블', timeIn: '입장', timePrint: '출력', item: '메뉴', qty: '수량', amount: '금액', total: '합계', scanQr: 'VietQR 스캔 결제', loadingQr: 'VietQR 불러오는 중...', ref: '입금내용', staticNote: '고정 QR - 금액 직접 입력', thankYou: '감사합니다! 또 오세요.' },
@@ -4922,7 +4922,8 @@ function formatReceiptDateTime(ts) {
     if (!Number.isFinite(num) || num <= 0) return '';
     const d = new Date(num);
     const pad = (v) => String(v).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const shortYear = String(d.getFullYear()).slice(-2);
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${shortYear} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function getReceiptTableLabel(tab, lang) {
@@ -4981,14 +4982,6 @@ function buildThermalReceiptHtml(snapshot, includeQr, qrInfo) {
         contactLines.push(`<div class="pr-contact">${escapeHtml(POS_RECEIPT_CONFIG.phone)}</div>`);
     }
 
-    const metaRows = [
-        `<div class="pr-meta-row"><span class="pr-meta-label">${escapeHtml(labels.table)}:</span><span class="pr-meta-val">${escapeHtml(snapshot.tableLabel)}</span></div>`
-    ];
-    if (snapshot.timeInStr) {
-        metaRows.push(`<div class="pr-meta-row"><span class="pr-meta-label">${escapeHtml(labels.timeIn)}:</span><span class="pr-meta-val">${escapeHtml(snapshot.timeInStr)}</span></div>`);
-    }
-    metaRows.push(`<div class="pr-meta-row"><span class="pr-meta-label">${escapeHtml(labels.timePrint)}:</span><span class="pr-meta-val">${escapeHtml(snapshot.timePrintStr)}</span></div>`);
-
     const rowsHtml = snapshot.items.map((item) => {
         const unitSub = item.qty > 1
             ? `<span class="pr-item-unit">${escapeHtml(item.unitPrice.toLocaleString('vi-VN'))}đ × ${item.qty}</span>`
@@ -5035,8 +5028,7 @@ function buildThermalReceiptHtml(snapshot, includeQr, qrInfo) {
             <div class="pr-doc-title">${escapeHtml(labels.title)}</div>
         </div>
         <hr class="pr-divider">
-        <div class="pr-meta">${metaRows.join('')}</div>
-        <hr class="pr-divider">
+        <div class="pr-table-name">${escapeHtml(snapshot.tableLabel)}</div>
         <table class="pr-table">
             <thead>
                 <tr>
@@ -5054,7 +5046,10 @@ function buildThermalReceiptHtml(snapshot, includeQr, qrInfo) {
         </div>
         ${qrSectionHtml}
         <hr class="pr-divider">
-        <div class="pr-footer">${escapeHtml(labels.thankYou)}</div>
+        <div class="pr-footer">
+            ${snapshot.timePrintStr ? `<div class="pr-print-time">${escapeHtml(snapshot.timePrintStr)}</div>` : ''}
+            <div class="pr-thanks">${escapeHtml(labels.thankYou)}</div>
+        </div>
     `;
 }
 
@@ -5216,7 +5211,6 @@ async function openPrintPreview() {
         lang: targetLang,
         tableLabel: getReceiptTableLabel(tab, targetLang),
         addInfo: formatVietQrAddInfo(tab),
-        timeInStr: formatReceiptDateTime(data.times?.[tab]),
         timePrintStr: formatReceiptDateTime(getServerNow()),
         items,
         total
