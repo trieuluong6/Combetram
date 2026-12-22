@@ -1281,55 +1281,52 @@ function setLangButtonLoading(lang = null) {
 }
 
 // CACHE THỜI TIẾT
-let weatherCache = { status: 'cloudy', temp: 31, windSpeed: 14.0, windDir: 135 };
+let weatherCache = null; // chỉ hiển thị số liệu thật
 let lastWeatherIconStatus = null;
-let lastWindIconHtml = null;
+let windArrowDeg = 0;
 
-const SVG_ICONS = {
-    sunny:              '<span class="w-icon"><span class="wi-spin">☀️</span></span>',
-    partlyCloudy:       '<span class="w-icon"><span class="wi-sway">⛅</span></span>',
-    cloudy:             '<span class="w-icon"><span class="wi-sway">☁️</span></span>',
-    rainy:              '<span class="w-icon"><span class="wi-drop">🌧️</span></span>',
-    storm:              '<span class="w-icon"><span class="wi-flash">⛈️</span></span>',
-    night_fullmoon:     '<span class="w-icon"><span class="wi-pulse">🌕</span></span>',
-    night_crescent:     '<span class="w-icon"><span class="wi-pulse">🌙</span></span>',
-    night_nomoon:       '<span class="w-icon"><span class="wi-pulse">🌑</span></span>',
-    night_partlyCloudy: '<span class="w-icon"><span class="wi-sway">🌤️</span></span>',
-    windNone:           '<span class="w-icon">〰️</span>',
-    windSlow:           '<span class="w-icon"><span class="wi-blow">💨</span></span>',
-    windFast:           '<span class="w-icon"><span class="wi-blow2">💨</span></span>',
-    windStorm:          '<span class="w-icon"><span class="wi-blow3">🌀</span></span>',
+const wxSvg = (body) => `<svg class="wx" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+const WX_CLOUD = '<path class="wx-cloud" d="M7 19h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10a4.5 4.5 0 0 0 1 9z"/>';
+const WX_CLOUD_UP = '<path class="wx-cloud" d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6a4.5 4.5 0 0 0 1 9z"/>';
+const WX_CLOUD_LOW = '<path class="wx-cloud" d="M9 20h8.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-.5A3.8 3.8 0 0 0 9 20z"/>';
+const WX_ICONS = {
+    clear: ['Trời quang', '<g class="wx-sun wx-spin"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g>'],
+    clearNight: ['Trời quang', '<path class="wx-moon" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'],
+    partly: ['Ít mây', '<g class="wx-sun"><circle cx="8.5" cy="8.5" r="3.2"/><path d="M8.5 1.5v1.6M1.5 8.5h1.6M3.6 3.6l1.1 1.1M13.4 3.6l-1.1 1.1"/></g>' + WX_CLOUD_LOW],
+    partlyNight: ['Ít mây', '<path class="wx-moon" d="M11 10.5A5 5 0 1 1 5.5 3a4 4 0 0 0 5.5 7.5z"/>' + WX_CLOUD_LOW],
+    cloudy: ['Nhiều mây', WX_CLOUD],
+    fog: ['Sương mù', WX_CLOUD_UP + '<path class="wx-cloud" d="M5 18.5h14M7 22h10"/>'],
+    rain: ['Có mưa', WX_CLOUD_UP + '<path class="wx-rain" d="M8 18l-1 3M13 18l-1 3M18 18l-1 3"/>'],
+    storm: ['Có giông', WX_CLOUD_UP + '<path class="wx-bolt" d="M13 13l-3 5h4l-3 5"/>']
 };
+const WIND_DIRS = [['B', 'Bắc'], ['ĐB', 'Đông Bắc'], ['Đ', 'Đông'], ['ĐN', 'Đông Nam'], ['N', 'Nam'], ['TN', 'Tây Nam'], ['T', 'Tây'], ['TB', 'Tây Bắc']];
 
-function renderWeather(status, temp, windSpeed, windDir) {
-    let finalStatus = status;
-    const hour = new Date().getHours();
-    if (hour >= 18 || hour < 6) {
-        const dayOfMonth = new Date().getDate();
-        let moonType;
-        if (dayOfMonth % 3 === 0) moonType = 'night_fullmoon';
-        else if (dayOfMonth % 3 === 1) moonType = 'night_crescent';
-        else moonType = 'night_nomoon';
-        if (status === 'sunny') finalStatus = moonType;
-        else if (status === 'partlyCloudy') finalStatus = 'night_partlyCloudy';
+function renderWeather() {
+    if (!weatherCache) return;
+    const { code, isDay, temp, windSpeed, windDir } = weatherCache;
+    const kind = code >= 95 ? 'storm'
+        : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? 'rain'
+        : code === 45 || code === 48 ? 'fog'
+        : code === 0 ? 'clear'
+        : code <= 2 ? 'partly' : 'cloudy';
+    const key = !isDay && (kind === 'clear' || kind === 'partly') ? `${kind}Night` : kind;
+    const [label, shape] = WX_ICONS[key];
+    if (key !== lastWeatherIconStatus) {
+        lastWeatherIconStatus = key;
+        document.getElementById('w-icon-container').innerHTML = wxSvg(shape);
     }
-    if (finalStatus !== lastWeatherIconStatus) {
-        lastWeatherIconStatus = finalStatus;
-        document.getElementById('w-icon-container').innerHTML = SVG_ICONS[finalStatus] || SVG_ICONS.sunny;
-    }
-    document.getElementById('w-temp').textContent = `${temp.toFixed(1)}°C`;
+    const kmh = Math.round(windSpeed);
+    const [dirShort, dirName] = WIND_DIRS[Math.round(windDir / 45) % 8];
     const hub = document.getElementById('weather-hub');
-    let windIcon = SVG_ICONS.windNone;
-    hub.className = '';
-    if (windSpeed > 5 && windSpeed <= 19) { windIcon = SVG_ICONS.windSlow; }
-    else if (windSpeed >= 20 && windSpeed <= 39) { windIcon = SVG_ICONS.windFast; hub.classList.add('wind-warning'); }
-    else if (windSpeed >= 40) { windIcon = SVG_ICONS.windStorm; hub.classList.add('wind-danger'); }
-    if (windIcon !== lastWindIconHtml) {
-        lastWindIconHtml = windIcon;
-        document.getElementById('w-wind-icon-container').innerHTML = windIcon;
-    }
-    document.getElementById('w-wind-speed').textContent = `${windSpeed.toFixed(1)} km/h`;
-    document.getElementById('w-arrow').style.transform = `rotate(${windDir}deg)`;
+    hub.classList.toggle('wind-warning', kmh >= 20 && kmh < 40);
+    hub.classList.toggle('wind-danger', kmh >= 40);
+    hub.title = `Đà Nẵng: ${label}, gió ${dirName} ${kmh} km/h`;
+    document.getElementById('w-temp').textContent = `${Math.round(temp)}°C`;
+    document.getElementById('w-wind-dir').textContent = dirShort;
+    document.getElementById('w-wind-speed').textContent = `${kmh} km/h`;
+    // windDir là hướng gió thổi TỚI TỪ; mũi tên chỉ chiều gió bay, xoay theo đường ngắn nhất
+    windArrowDeg += (((windDir + 180 - windArrowDeg) % 360) + 540) % 360 - 180;
+    document.getElementById('w-arrow').style.transform = `rotate(${windArrowDeg}deg)`;
 }
 
 let lastWeatherFetchAt = 0;
@@ -1339,51 +1336,23 @@ async function fetchRealtimeWeather() {
     try {
         const lat = 16.0544, lon = 108.2022;
         const response = await fetchWithTimeout(
-            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m`,
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day`,
             {},
             6000
         );
         if (!response.ok) return;
         const resData = await response.json();
         const current = resData.current;
-        let status = 'sunny';
-        const code = current.weather_code;
-        if (code === 0) status = 'sunny';
-        else if (code === 1 || code === 2) status = 'partlyCloudy';
-        else if (code === 3 || code === 45 || code === 48) status = 'cloudy';
-        else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) status = 'rainy';
-        else if ((code >= 71 && code <= 77) || (code === 85 || code === 86)) status = 'cloudy';
-        else if (code >= 95) status = 'storm';
-        weatherCache = { status, temp: current.temperature_2m, windSpeed: current.wind_speed_10m, windDir: current.wind_direction_10m };
-        renderWeather(weatherCache.status, weatherCache.temp, weatherCache.windSpeed, weatherCache.windDir);
+        if (!Number.isFinite(current?.temperature_2m)) return;
+        weatherCache = { code: current.weather_code, isDay: current.is_day !== 0, temp: current.temperature_2m, windSpeed: current.wind_speed_10m, windDir: current.wind_direction_10m };
+        renderWeather();
     } catch (err) {
-        console.error("Lỗi gọi API thời tiết:", err);
-        renderWeather(weatherCache.status, weatherCache.temp, weatherCache.windSpeed, weatherCache.windDir);
+        console.error("Lỗi gọi API thời tiết:", err); // giữ nguyên số liệu lần trước
     }
-}
-
-function simulateWeatherFluctuation() {
-    if (document.hidden || !isWeatherVisible) return;
-    const tempOffset = (Math.random() - 0.5) * 0.4;
-    const windSpeedOffset = (Math.random() - 0.5) * 0.6;
-    const windDirOffset = Math.floor((Math.random() - 0.5) * 4);
-    renderWeather(weatherCache.status, Math.max(10, Math.min(45, weatherCache.temp + tempOffset)), Math.max(0, Math.min(120, weatherCache.windSpeed + windSpeedOffset)), (weatherCache.windDir + windDirOffset + 360) % 360);
-}
-
-let isWeatherVisible = true;
-let weatherFluctuationIntervalId = null;
-function startWeatherFluctuationInterval() {
-    if (weatherFluctuationIntervalId || document.hidden || !isWeatherVisible) return;
-    weatherFluctuationIntervalId = setInterval(simulateWeatherFluctuation, 5000);
-}
-function stopWeatherFluctuationInterval() {
-    clearInterval(weatherFluctuationIntervalId);
-    weatherFluctuationIntervalId = null;
 }
 
 fetchRealtimeWeather();
 setInterval(fetchRealtimeWeather, 600000);
-startWeatherFluctuationInterval();
 
 // TICKER BTC & DẦU (GIÁ THỰC TẾ, KHÔNG NHẢY SỐ GIẢ)
 const BTC_TICKER_ID = 'btc-ticker';
@@ -1471,27 +1440,6 @@ async function fetchOilPrice() {
 fetchBitcoinPrice(); fetchOilPrice();
 setInterval(fetchBitcoinPrice, 180000);
 setInterval(fetchOilPrice, 180000);
-
-// ─── TỰ ĐỘNG TẠM DỪNG THỜI TIẾT KHI CUỘN KHUẤT MÀN HÌNH ───────────────
-(function initTopWidgetsVisibilityObserver() {
-    if (!('IntersectionObserver' in window)) return;
-
-    const weatherEl = document.getElementById('weather-hub');
-    if (weatherEl) {
-        const weatherObserver = new IntersectionObserver((entries) => {
-            const visible = entries.some(e => e.isIntersecting);
-            if (visible === isWeatherVisible) return;
-            isWeatherVisible = visible;
-            if (visible) {
-                renderWeather(weatherCache.status, weatherCache.temp, weatherCache.windSpeed, weatherCache.windDir);
-                startWeatherFluctuationInterval();
-            } else {
-                stopWeatherFluctuationInterval();
-            }
-        }, { rootMargin: '60px 0px' });
-        weatherObserver.observe(weatherEl);
-    }
-})();
 
 // ─── ĐỒNG HỒ LẬT (tự dừng khi ẩn tab, dùng textContent tránh reflow) ─────
 const CLOCK_CARD_DOM = ['h1', 'h2', 'm1', 'm2', 's1', 's2'].reduce((acc, k) => {
@@ -1587,7 +1535,6 @@ document.addEventListener('visibilitychange', () => {
     document.body.classList.toggle('tab-hidden', document.hidden);
     if (document.hidden) {
         handleAppBackgrounded();
-        stopWeatherFluctuationInterval();
         stopClockInterval();
         if (fbInspectorTimer) {
             clearInterval(fbInspectorTimer);
@@ -1595,7 +1542,6 @@ document.addEventListener('visibilitychange', () => {
         }
         stopInspectorPerfSampler();
     } else {
-        startWeatherFluctuationInterval();
         startClockInterval();
         runPeriodicMaintenance();
         const resumeNow = Date.now();
@@ -4859,25 +4805,25 @@ const POS_RECEIPT_CONFIG = {
 // Đồng bộ sát với ngôn ngữ thực tế của tên món trong dict.js
 // (be kế thừa nlItems -> tiếng Hà Lan; at kế thừa deItems -> tiếng Đức; sg/in/ph kế thừa enItems -> tiếng Anh)
 const POS_RECEIPT_I18N_BASE = {
-    vi: { title: 'HÓA ĐƠN THANH TOÁN', table: 'Bàn', timeIn: 'Giờ vào', timePrint: 'Giờ in', item: 'Món', qty: 'SL', amount: 'Thành tiền', total: 'TỔNG CỘNG', scanQr: 'Quét mã để chuyển khoản', loadingQr: 'Đang tải VietQR...', ref: 'Nội dung', staticNote: 'QR tĩnh - khách tự nhập số tiền', thankYou: 'Cảm ơn quý khách! Hẹn gặp lại.' },
-    en: { title: 'PAYMENT RECEIPT', table: 'Table', timeIn: 'Check-in', timePrint: 'Printed', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', scanQr: 'Scan to pay via VietQR', loadingQr: 'Loading VietQR...', ref: 'Ref', staticNote: 'Static QR - enter amount manually', thankYou: 'Thank you! See you again.' },
-    fr: { title: 'TICKET DE PAIEMENT', table: 'Table', timeIn: 'Arrivée', timePrint: 'Imprimé', item: 'Article', qty: 'Qté', amount: 'Montant', total: 'TOTAL', scanQr: 'Scannez pour payer (VietQR)', loadingQr: 'Chargement VietQR...', ref: 'Réf', staticNote: 'QR statique - saisir le montant', thankYou: 'Merci ! À bientôt.' },
-    kr: { title: '결제 영수증', table: '테이블', timeIn: '입장', timePrint: '출력', item: '메뉴', qty: '수량', amount: '금액', total: '합계', scanQr: 'VietQR 스캔 결제', loadingQr: 'VietQR 불러오는 중...', ref: '입금내용', staticNote: '고정 QR - 금액 직접 입력', thankYou: '감사합니다! 또 오세요.' },
-    jp: { title: 'お会計伝票', table: 'テーブル', timeIn: '入店', timePrint: '印刷', item: '品名', qty: '数', amount: '金額', total: '合計', scanQr: 'VietQRをスキャンして支払う', loadingQr: 'VietQR読込中...', ref: '備考', staticNote: '静的QR・金額を手入力', thankYou: 'ありがとうございます！またお越しください。' },
-    th: { title: 'ใบเสร็จรับเงิน', table: 'โต๊ะ', timeIn: 'เข้า', timePrint: 'พิมพ์', item: 'รายการ', qty: 'จำนวน', amount: 'รวมเงิน', total: 'รวมทั้งสิ้น', scanQr: 'สแกนจ่ายผ่าน VietQR', loadingQr: 'กำลังโหลด VietQR...', ref: 'บันทึก', staticNote: 'QR คงที่ - กรอกยอดเงินเอง', thankYou: 'ขอบคุณครับ/ค่ะ แล้วพบกันใหม่' },
-    it: { title: 'RICEVUTA DI PAGAMENTO', table: 'Tavolo', timeIn: 'Ingresso', timePrint: 'Stampato', item: 'Piatto', qty: 'Q.tà', amount: 'Importo', total: 'TOTALE', scanQr: 'Scansiona per pagare (VietQR)', loadingQr: 'Caricamento VietQR...', ref: 'Causale', staticNote: 'QR statico - inserisci importo', thankYou: 'Grazie! A presto.' },
-    pt: { title: 'RECIBO DE PAGAMENTO', table: 'Mesa', timeIn: 'Entrada', timePrint: 'Impresso', item: 'Item', qty: 'Qtd', amount: 'Valor', total: 'TOTAL', scanQr: 'Escaneie para pagar (VietQR)', loadingQr: 'Carregando VietQR...', ref: 'Ref', staticNote: 'QR estático - digite o valor', thankYou: 'Obrigado! Volte sempre.' },
-    es: { title: 'RECIBO DE PAGO', table: 'Mesa', timeIn: 'Entrada', timePrint: 'Impreso', item: 'Plato', qty: 'Cant', amount: 'Importe', total: 'TOTAL', scanQr: 'Escanear para pagar (VietQR)', loadingQr: 'Cargando VietQR...', ref: 'Ref', staticNote: 'QR estático - ingrese el monto', thankYou: '¡Gracias! Vuelva pronto.' },
-    cn: { title: '结账单', table: '桌号', timeIn: '开台', timePrint: '打印', item: '菜品', qty: '数量', amount: '金额', total: '总计', scanQr: '扫码支付 (VietQR)', loadingQr: '正在加载 VietQR...', ref: '附言', staticNote: '静态二维码・请手动输入金额', thankYou: '谢谢惠顾，欢迎再来！' },
-    tw: { title: '結帳單', table: '桌號', timeIn: '開桌', timePrint: '列印', item: '品項', qty: '數量', amount: '金額', total: '總計', scanQr: '掃碼付款 (VietQR)', loadingQr: '正在載入 VietQR...', ref: '備註', staticNote: '靜態QR・請手動輸入金額', thankYou: '謝謝光臨，歡迎再來！' },
-    de: { title: 'ZAHLUNGSBELEG', table: 'Tisch', timeIn: 'Beginn', timePrint: 'Gedruckt', item: 'Artikel', qty: 'Anz', amount: 'Betrag', total: 'GESAMT', scanQr: 'Scannen & per VietQR zahlen', loadingQr: 'VietQR wird geladen...', ref: 'Ref', staticNote: 'Statischer QR - Betrag eingeben', thankYou: 'Vielen Dank! Bis bald.' },
-    ru: { title: 'СЧЁТ К ОПЛАТЕ', table: 'Стол', timeIn: 'Начало', timePrint: 'Печать', item: 'Блюдо', qty: 'Кол', amount: 'Сумма', total: 'ИТОГО', scanQr: 'Сканируйте для оплаты (VietQR)', loadingQr: 'Загрузка VietQR...', ref: 'Назн.', staticNote: 'Статический QR - введите сумму', thankYou: 'Спасибо! Ждём вас снова.' },
-    hu: { title: 'FIZETÉSI BIZONYLAT', table: 'Asztal', timeIn: 'Érkezés', timePrint: 'Nyomtatva', item: 'Tétel', qty: 'Db', amount: 'Összeg', total: 'ÖSSZESEN', scanQr: 'Beolvasás fizetéshez (VietQR)', loadingQr: 'VietQR betöltése...', ref: 'Közl.', staticNote: 'Statikus QR - adja meg az összeget', thankYou: 'Köszönjük! Várjuk vissza.' },
-    id: { title: 'STRUK PEMBAYARAN', table: 'Meja', timeIn: 'Masuk', timePrint: 'Cetak', item: 'Menu', qty: 'Jml', amount: 'Total', total: 'TOTAL', scanQr: 'Pindai untuk bayar (VietQR)', loadingQr: 'Memuat VietQR...', ref: 'Ket.', staticNote: 'QR statis - masukkan nominal', thankYou: 'Terima kasih! Sampai jumpa.' },
-    my: { title: 'RESIT PEMBAYARAN', table: 'Meja', timeIn: 'Masuk', timePrint: 'Cetak', item: 'Menu', qty: 'Kuant.', amount: 'Amaun', total: 'JUMLAH', scanQr: 'Imbas untuk bayar (VietQR)', loadingQr: 'Memuatkan VietQR...', ref: 'Ruj.', staticNote: 'QR statik - masukkan jumlah', thankYou: 'Terima kasih! Jumpa lagi.' },
-    fi: { title: 'MAKSUTOSITE', table: 'Pöytä', timeIn: 'Aloitettu', timePrint: 'Tulostettu', item: 'Tuote', qty: 'Kpl', amount: 'Summa', total: 'YHTEENSÄ', scanQr: 'Skannaa ja maksa (VietQR)', loadingQr: 'Ladataan VietQR...', ref: 'Viite', staticNote: 'Staattinen QR - syötä summa', thankYou: 'Kiitos! Tervetuloa uudelleen.' },
-    nl: { title: 'BETALINGSBON', table: 'Tafel', timeIn: 'Binnen', timePrint: 'Geprint', item: 'Gerecht', qty: 'Aantal', amount: 'Bedrag', total: 'TOTAAL', scanQr: 'Scan om te betalen (VietQR)', loadingQr: 'VietQR laden...', ref: 'Ref', staticNote: 'Statische QR - voer bedrag in', thankYou: 'Bedankt! Tot ziens.' },
-    se: { title: 'BETALNINGSKVITTO', table: 'Bord', timeIn: 'Start', timePrint: 'Utskrivet', item: 'Rätt', qty: 'Ant', amount: 'Belopp', total: 'TOTALT', scanQr: 'Skanna för att betala (VietQR)', loadingQr: 'Laddar VietQR...', ref: 'Ref', staticNote: 'Statisk QR - ange belopp', thankYou: 'Tack! Välkommen åter.' }
+    vi: { title: 'HÓA ĐƠN THANH TOÁN', item: 'Món', qty: 'SL', amount: 'Thành tiền', total: 'TỔNG CỘNG', scanQr: 'Quét mã để chuyển khoản', loadingQr: 'Đang tải VietQR...', ref: 'Nội dung', staticNote: 'QR tĩnh - khách tự nhập số tiền', thankYou: 'Cảm ơn quý khách! Hẹn gặp lại.' },
+    en: { title: 'PAYMENT RECEIPT', item: 'Item', qty: 'Qty', amount: 'Amount', total: 'TOTAL', scanQr: 'Scan to pay via VietQR', loadingQr: 'Loading VietQR...', ref: 'Ref', staticNote: 'Static QR - enter amount manually', thankYou: 'Thank you! See you again.' },
+    fr: { title: 'TICKET DE PAIEMENT', item: 'Article', qty: 'Qté', amount: 'Montant', total: 'TOTAL', scanQr: 'Scannez pour payer (VietQR)', loadingQr: 'Chargement VietQR...', ref: 'Réf', staticNote: 'QR statique - saisir le montant', thankYou: 'Merci ! À bientôt.' },
+    kr: { title: '결제 영수증', item: '메뉴', qty: '수량', amount: '금액', total: '합계', scanQr: 'VietQR 스캔 결제', loadingQr: 'VietQR 불러오는 중...', ref: '입금내용', staticNote: '고정 QR - 금액 직접 입력', thankYou: '감사합니다! 또 오세요.' },
+    jp: { title: 'お会計伝票', item: '品名', qty: '数', amount: '金額', total: '合計', scanQr: 'VietQRをスキャンして支払う', loadingQr: 'VietQR読込中...', ref: '備考', staticNote: '静的QR・金額を手入力', thankYou: 'ありがとうございます！またお越しください。' },
+    th: { title: 'ใบเสร็จรับเงิน', item: 'รายการ', qty: 'จำนวน', amount: 'รวมเงิน', total: 'รวมทั้งสิ้น', scanQr: 'สแกนจ่ายผ่าน VietQR', loadingQr: 'กำลังโหลด VietQR...', ref: 'บันทึก', staticNote: 'QR คงที่ - กรอกยอดเงินเอง', thankYou: 'ขอบคุณครับ/ค่ะ แล้วพบกันใหม่' },
+    it: { title: 'RICEVUTA DI PAGAMENTO', item: 'Piatto', qty: 'Q.tà', amount: 'Importo', total: 'TOTALE', scanQr: 'Scansiona per pagare (VietQR)', loadingQr: 'Caricamento VietQR...', ref: 'Causale', staticNote: 'QR statico - inserisci importo', thankYou: 'Grazie! A presto.' },
+    pt: { title: 'RECIBO DE PAGAMENTO', item: 'Item', qty: 'Qtd', amount: 'Valor', total: 'TOTAL', scanQr: 'Escaneie para pagar (VietQR)', loadingQr: 'Carregando VietQR...', ref: 'Ref', staticNote: 'QR estático - digite o valor', thankYou: 'Obrigado! Volte sempre.' },
+    es: { title: 'RECIBO DE PAGO', item: 'Plato', qty: 'Cant', amount: 'Importe', total: 'TOTAL', scanQr: 'Escanear para pagar (VietQR)', loadingQr: 'Cargando VietQR...', ref: 'Ref', staticNote: 'QR estático - ingrese el monto', thankYou: '¡Gracias! Vuelva pronto.' },
+    cn: { title: '结账单', item: '菜品', qty: '数量', amount: '金额', total: '总计', scanQr: '扫码支付 (VietQR)', loadingQr: '正在加载 VietQR...', ref: '附言', staticNote: '静态二维码・请手动输入金额', thankYou: '谢谢惠顾，欢迎再来！' },
+    tw: { title: '結帳單', item: '品項', qty: '數量', amount: '金額', total: '總計', scanQr: '掃碼付款 (VietQR)', loadingQr: '正在載入 VietQR...', ref: '備註', staticNote: '靜態QR・請手動輸入金額', thankYou: '謝謝光臨，歡迎再來！' },
+    de: { title: 'ZAHLUNGSBELEG', item: 'Artikel', qty: 'Anz', amount: 'Betrag', total: 'GESAMT', scanQr: 'Scannen & per VietQR zahlen', loadingQr: 'VietQR wird geladen...', ref: 'Ref', staticNote: 'Statischer QR - Betrag eingeben', thankYou: 'Vielen Dank! Bis bald.' },
+    ru: { title: 'СЧЁТ К ОПЛАТЕ', item: 'Блюдо', qty: 'Кол', amount: 'Сумма', total: 'ИТОГО', scanQr: 'Сканируйте для оплаты (VietQR)', loadingQr: 'Загрузка VietQR...', ref: 'Назн.', staticNote: 'Статический QR - введите сумму', thankYou: 'Спасибо! Ждём вас снова.' },
+    hu: { title: 'FIZETÉSI BIZONYLAT', item: 'Tétel', qty: 'Db', amount: 'Összeg', total: 'ÖSSZESEN', scanQr: 'Beolvasás fizetéshez (VietQR)', loadingQr: 'VietQR betöltése...', ref: 'Közl.', staticNote: 'Statikus QR - adja meg az összeget', thankYou: 'Köszönjük! Várjuk vissza.' },
+    id: { title: 'STRUK PEMBAYARAN', item: 'Menu', qty: 'Jml', amount: 'Total', total: 'TOTAL', scanQr: 'Pindai untuk bayar (VietQR)', loadingQr: 'Memuat VietQR...', ref: 'Ket.', staticNote: 'QR statis - masukkan nominal', thankYou: 'Terima kasih! Sampai jumpa.' },
+    my: { title: 'RESIT PEMBAYARAN', item: 'Menu', qty: 'Kuant.', amount: 'Amaun', total: 'JUMLAH', scanQr: 'Imbas untuk bayar (VietQR)', loadingQr: 'Memuatkan VietQR...', ref: 'Ruj.', staticNote: 'QR statik - masukkan jumlah', thankYou: 'Terima kasih! Jumpa lagi.' },
+    fi: { title: 'MAKSUTOSITE', item: 'Tuote', qty: 'Kpl', amount: 'Summa', total: 'YHTEENSÄ', scanQr: 'Skannaa ja maksa (VietQR)', loadingQr: 'Ladataan VietQR...', ref: 'Viite', staticNote: 'Staattinen QR - syötä summa', thankYou: 'Kiitos! Tervetuloa uudelleen.' },
+    nl: { title: 'BETALINGSBON', item: 'Gerecht', qty: 'Aantal', amount: 'Bedrag', total: 'TOTAAL', scanQr: 'Scan om te betalen (VietQR)', loadingQr: 'VietQR laden...', ref: 'Ref', staticNote: 'Statische QR - voer bedrag in', thankYou: 'Bedankt! Tot ziens.' },
+    se: { title: 'BETALNINGSKVITTO', item: 'Rätt', qty: 'Ant', amount: 'Belopp', total: 'TOTALT', scanQr: 'Skanna för att betala (VietQR)', loadingQr: 'Laddar VietQR...', ref: 'Ref', staticNote: 'Statisk QR - ange belopp', thankYou: 'Tack! Välkommen åter.' }
 };
 
 const POS_RECEIPT_I18N = {

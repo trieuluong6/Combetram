@@ -86,8 +86,12 @@ button, .table-card, .btn-qty, .btn-action, .lang-btn, .cat-pill {
 body.dark-mode #weather-hub.wind-warning { background: rgba(93,64,55,0.35); color: #ffe0b2; }
 body.dark-mode #weather-hub.wind-danger { background: rgba(183,28,28,0.3); color: #ffcdd2; }
 @keyframes blinkDangerBorder { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
-.weather-divider { width: 1px; height: 12px; background: #cbd5e1; }
-.weather-group { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.weather-divider { width: 1px; height: 12px; background: var(--border-card); flex-shrink: 0; }
+#w-icon-container { display: flex; }
+#w-temp { font-size: 1.12em; font-weight: 900; }
+.w-wind { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.w-dial { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(196,132,0,0.55); color: #c48400; }
+#w-wind-dir { color: var(--text-muted); }
 
 #offline-badge {
     background: #ffebee;
@@ -559,22 +563,18 @@ body.dark-mode .signboard-seal.seal-yin {
 }
 
 /* ICON THỜI TIẾT */
-.w-icon { display:inline-block; font-size:1.2em; line-height:1; }
-@keyframes wi-spin   { to { transform: rotate(360deg); } }
-@keyframes wi-pulse  { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.7;transform:scale(1.15)} }
-@keyframes wi-sway   { 0%,100%{transform:translateX(0)} 50%{transform:translateX(2px)} }
-@keyframes wi-drop   { 0%,100%{transform:translateY(0);opacity:1} 50%{transform:translateY(3px);opacity:.4} }
-@keyframes wi-flash  { 0%,90%,100%{opacity:1} 95%{opacity:.1} }
-@keyframes wi-blow   { 0%,100%{transform:translateX(0);opacity:.5} 50%{transform:translateX(4px);opacity:1} }
-.wi-spin    { display:inline-block; animation: wi-spin  8s linear infinite; }
-.wi-pulse   { display:inline-block; animation: wi-pulse 3s ease-in-out infinite; }
-.wi-sway    { display:inline-block; animation: wi-sway  2.5s ease-in-out infinite; }
-.wi-drop    { display:inline-block; animation: wi-drop  1s ease-in-out infinite; }
-.wi-flash   { display:inline-block; animation: wi-flash 2s ease-in-out infinite; }
-.wi-blow    { display:inline-block; animation: wi-blow  1s ease-in-out infinite; }
-.wi-blow2   { display:inline-block; animation: wi-blow  1s ease-in-out infinite .15s; }
-.wi-blow3   { display:inline-block; animation: wi-blow  1s ease-in-out infinite .3s; }
-.wind-arrow { width: 12px; height: 12px; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); transform-origin: center; fill: currentColor; }
+.wx { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.wx-sun { stroke: #e89a00; }
+.wx-moon { stroke: #6c7ee1; }
+.wx-cloud { stroke: #7d91aa; fill: var(--bg-card); }
+.wx-rain { stroke: var(--blue); animation: wx-fall 1.2s ease-in-out infinite; }
+.wx-bolt { stroke: #f59e0b; animation: wx-flash 2s linear infinite; }
+.wx-spin { transform-origin: 12px 12px; animation: wx-spin 20s linear infinite; }
+@keyframes wx-spin { to { transform: rotate(360deg); } }
+@keyframes wx-fall { 50% { transform: translateY(1.5px); opacity: 0.45; } }
+@keyframes wx-flash { 92% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .wx * { animation: none !important; } }
+.wind-arrow { width: 10px; height: 10px; fill: currentColor; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
 
 /* ĐỒNG HỒ LẬT — VÀNG 24K ÓNG ÁNH */
 .flip-clock-container { display: flex; justify-content: center; align-items: center; gap: 4px; user-select: none; margin-bottom: 20px; flex-wrap: wrap; row-gap: 6px; }
@@ -2015,14 +2015,7 @@ body.tab-hidden .status-badge::before,
 body.tab-hidden .status-badge::after,
 body.tab-hidden .status-badge #crowd-icon,
 body.tab-hidden .online-dot,
-body.tab-hidden .wi-spin,
-body.tab-hidden .wi-pulse,
-body.tab-hidden .wi-sway,
-body.tab-hidden .wi-drop,
-body.tab-hidden .wi-flash,
-body.tab-hidden .wi-blow,
-body.tab-hidden .wi-blow2,
-body.tab-hidden .wi-blow3,
+body.tab-hidden .wx *,
 body.tab-hidden .flip-colon,
 body.tab-hidden .table-card.is-locked .table-badge::before,
 body.tab-hidden .table-card.has-viewer,

@@ -34,17 +34,15 @@
 <div id="paper-flip-overlay" aria-hidden="true"></div>
 
 <div class="top-bar">
-    <div id="weather-hub">
-        <div class="weather-group">
-            <span id="w-icon-container"></span>
-            <span id="w-temp">--°C</span>
-        </div>
-        <div class="weather-divider"></div>
-        <div class="weather-group">
-            <span id="w-wind-icon-container"></span>
+    <div id="weather-hub" title="Thời tiết Đà Nẵng">
+        <span id="w-icon-container"></span>
+        <span id="w-temp">--°C</span>
+        <span class="weather-divider"></span>
+        <span class="w-wind">
+            <span class="w-dial"><svg class="wind-arrow" id="w-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4.5L5 21z"/></svg></span>
+            <span id="w-wind-dir"></span>
             <span id="w-wind-speed">-- km/h</span>
-            <svg class="wind-arrow" id="w-arrow" viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
-        </div>
+        </span>
     </div>
 
     <div class="top-bar-right">
@@ -195,7 +193,7 @@
                             <span class="qr-spinner"></span>
                             <span>Đang tạo mã QR...</span>
                         </div>
-                        <img id="payment-qr" src="payment-qr.png" alt="Mã QR thanh toán" decoding="async" draggable="false">
+                        <img id="payment-qr" src="payment-qr.png" alt="Mã QR thanh toán" decoding="async" fetchpriority="low" draggable="false">
                         <div class="qr-fallback-note hidden" id="qr-fallback-note">QR tĩnh • Khách tự nhập số tiền</div>
                     </div>
                 </div>
