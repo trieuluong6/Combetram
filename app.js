@@ -1345,7 +1345,7 @@ function playWx(el, from, duration) {
 }
 function setWxText(id, text) {
     const el = document.getElementById(id);
-    if (el.textContent === text) return;
+    if (!el || el.textContent === text) return; // thiếu phần tử thì bỏ qua, không làm hỏng phần sau
     el.textContent = text;
     playWx(el, 'perspective(80px) rotateX(-90deg)', 420);
 }
