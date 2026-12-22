@@ -1286,34 +1286,81 @@ let lastWeatherIconStatus = null;
 let windArrowDeg = 0;
 
 const wxSvg = (body) => `<svg class="wx" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
-const WX_CLOUD = '<path class="wx-cloud" d="M7 19h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10a4.5 4.5 0 0 0 1 9z"/>';
-const WX_CLOUD_UP = '<path class="wx-cloud" d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6a4.5 4.5 0 0 0 1 9z"/>';
-const WX_CLOUD_LOW = '<path class="wx-cloud" d="M9 20h8.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-.5A3.8 3.8 0 0 0 9 20z"/>';
-const WX_ICONS = {
-    clear: ['Trời quang', '<g class="wx-sun wx-spin"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g>'],
-    clearNight: ['Trời quang', '<path class="wx-moon" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'],
-    partly: ['Ít mây', '<g class="wx-sun"><circle cx="8.5" cy="8.5" r="3.2"/><path d="M8.5 1.5v1.6M1.5 8.5h1.6M3.6 3.6l1.1 1.1M13.4 3.6l-1.1 1.1"/></g>' + WX_CLOUD_LOW],
-    partlyNight: ['Ít mây', '<path class="wx-moon" d="M11 10.5A5 5 0 1 1 5.5 3a4 4 0 0 0 5.5 7.5z"/>' + WX_CLOUD_LOW],
-    cloudy: ['Nhiều mây', WX_CLOUD],
-    fog: ['Sương mù', WX_CLOUD_UP + '<path class="wx-cloud" d="M5 18.5h14M7 22h10"/>'],
-    rain: ['Có mưa', WX_CLOUD_UP + '<path class="wx-rain" d="M8 18l-1 3M13 18l-1 3M18 18l-1 3"/>'],
-    storm: ['Có giông', WX_CLOUD_UP + '<path class="wx-bolt" d="M13 13l-3 5h4l-3 5"/>']
+const wxPath = (cls, d) => `<path class="${cls}" d="${d}"/>`;
+const wxCloud = (d) => wxPath('wx-cloud', d);
+const WX_CLOUD = wxCloud('M7 19h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10a4.5 4.5 0 0 0 1 9z');
+const WX_CLOUD_UP = wxCloud('M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6a4.5 4.5 0 0 0 1 9z');
+const WX_CLOUD_LOW = wxCloud('M9 20h8.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-.5A3.8 3.8 0 0 0 9 20z');
+const WX_CLOUD_MID = wxCloud('M9 16h8.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-.5A3.8 3.8 0 0 0 9 16z');
+const WX_SUN = '<g class="wx-sun wx-spin"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g>';
+const WX_MOON = wxPath('wx-moon', 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z');
+const wxPeek = (night) => night
+    ? wxPath('wx-moon', 'M11 10.5A5 5 0 1 1 5.5 3a4 4 0 0 0 5.5 7.5z')
+    : '<g class="wx-sun"><circle cx="8.5" cy="8.5" r="3.2"/><path d="M8.5 1.5v1.6M1.5 8.5h1.6M3.6 3.6l1.1 1.1M13.4 3.6l-1.1 1.1"/></g>';
+const wxDrops = (xs, len, speed = '') => xs.map((x) => wxPath(`wx-rain ${speed}`, `M${x} 18l-1 ${len}`)).join('');
+const wxFlake = (x, y) => wxPath('wx-snow', `M${x} ${y - 1.6}v3.2M${x - 1.4} ${y - 0.8}l2.8 1.6M${x - 1.4} ${y + 0.8}l2.8-1.6`);
+const WX_BOLT = wxPath('wx-bolt', 'M13 13l-3 5h4l-3 5');
+const WX_FOG = wxPath('wx-fog', 'M5 18.5h14') + wxPath('wx-fog', 'M7 22h10');
+const WX_HAIL = '<circle class="wx-hail" cx="6" cy="19.5" r="1.2"/><circle class="wx-hail" cx="19" cy="19.5" r="1.2"/>';
+
+const WX_SHAPES = {
+    clear: (night) => (night ? WX_MOON : WX_SUN),
+    mostly: (night) => (night ? WX_MOON : WX_SUN) + wxCloud('M14 22h6a2.5 2.5 0 0 0 0-5 3.5 3.5 0 0 0-6.5 1 2 2 0 0 0 .5 4z'),
+    partly: (night) => wxPeek(night) + WX_CLOUD_LOW,
+    overcast: () => wxCloud('M14 10h4.5a3 3 0 0 0 0-6 4.5 4.5 0 0 0-8-.5') + WX_CLOUD,
+    fog: () => WX_CLOUD_UP + WX_FOG,
+    rime: () => WX_CLOUD_UP + WX_FOG + WX_HAIL,
+    drizzle: () => WX_CLOUD_UP + wxDrops([8, 13, 18], 1, 'wx-slow'),
+    rainLight: () => WX_CLOUD_UP + wxDrops([10, 15], 2.5),
+    rain: () => WX_CLOUD_UP + wxDrops([8, 13, 18], 3),
+    rainHeavy: () => WX_CLOUD_UP + wxDrops([7, 11, 15, 19], 4.5, 'wx-fast'),
+    shower: (night) => wxPeek(night) + WX_CLOUD_MID + wxDrops([11, 16], 3),
+    showerHeavy: (night) => wxPeek(night) + WX_CLOUD_MID + wxDrops([9, 13, 17], 4.5, 'wx-fast'),
+    ice: () => WX_CLOUD_UP + wxDrops([9], 3) + wxFlake(16, 20),
+    snow: () => WX_CLOUD_UP + wxFlake(7, 19) + wxFlake(12, 21) + wxFlake(17, 19),
+    storm: () => WX_CLOUD_UP + WX_BOLT,
+    hail: () => WX_CLOUD_UP + WX_BOLT + WX_HAIL
 };
+
+// Mã thời tiết WMO của Open-Meteo: [tên, hình, nền]
+const WX_CODES = {
+    0: ['Trời quang', 'clear'], 1: ['Gần như quang mây', 'mostly'], 2: ['Mây rải rác', 'partly'], 3: ['Trời âm u', 'overcast'],
+    45: ['Sương mù', 'fog', 'fog'], 48: ['Sương mù đọng băng', 'rime', 'fog'],
+    51: ['Mưa phùn nhẹ', 'drizzle', 'rain'], 53: ['Mưa phùn', 'drizzle', 'rain'], 55: ['Mưa phùn dày', 'drizzle', 'rain'],
+    56: ['Mưa phùn băng giá', 'ice', 'snow'], 57: ['Mưa phùn băng giá dày', 'ice', 'snow'],
+    61: ['Mưa nhỏ', 'rainLight', 'rain'], 63: ['Mưa vừa', 'rain', 'rain'], 65: ['Mưa to', 'rainHeavy', 'rain'],
+    66: ['Mưa băng giá', 'ice', 'snow'], 67: ['Mưa băng giá to', 'ice', 'snow'],
+    71: ['Tuyết nhẹ', 'snow', 'snow'], 73: ['Tuyết vừa', 'snow', 'snow'], 75: ['Tuyết dày', 'snow', 'snow'], 77: ['Hạt tuyết', 'snow', 'snow'],
+    80: ['Mưa rào nhẹ', 'shower', 'rain'], 81: ['Mưa rào', 'shower', 'rain'], 82: ['Mưa rào rất to', 'showerHeavy', 'rain'],
+    85: ['Mưa tuyết rào', 'snow', 'snow'], 86: ['Mưa tuyết rào to', 'snow', 'snow'],
+    95: ['Dông', 'storm', 'storm'], 96: ['Dông kèm mưa đá', 'hail', 'storm'], 99: ['Dông kèm mưa đá to', 'hail', 'storm']
+};
+
 const WIND_DIRS = [['B', 'Bắc'], ['ĐB', 'Đông Bắc'], ['Đ', 'Đông'], ['ĐN', 'Đông Nam'], ['N', 'Nam'], ['TN', 'Tây Nam'], ['T', 'Tây'], ['TB', 'Tây Bắc']];
+
+const wxReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+function playWx(el, from, duration) {
+    if (document.hidden || wxReducedMotion?.matches) return;
+    el.animate?.([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration, easing: 'cubic-bezier(.3,.7,.4,1)' });
+}
+function setWxText(id, text) {
+    const el = document.getElementById(id);
+    if (el.textContent === text) return;
+    el.textContent = text;
+    playWx(el, 'perspective(80px) rotateX(-90deg)', 420);
+}
 
 function renderWeather() {
     if (!weatherCache) return;
     const { code, isDay, temp, windSpeed, windDir } = weatherCache;
-    const kind = code >= 95 ? 'storm'
-        : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? 'rain'
-        : code === 45 || code === 48 ? 'fog'
-        : code === 0 ? 'clear'
-        : code <= 2 ? 'partly' : 'cloudy';
-    const key = !isDay && (kind === 'clear' || kind === 'partly') ? `${kind}Night` : kind;
-    const [label, shape] = WX_ICONS[key];
+    const [label, kind, sky] = WX_CODES[code] || WX_CODES[3];
+    const key = `${kind}-${isDay}`;
+    const shape = WX_SHAPES[kind](!isDay);
     if (key !== lastWeatherIconStatus) {
         lastWeatherIconStatus = key;
-        document.getElementById('w-icon-container').innerHTML = wxSvg(shape);
+        const iconBox = document.getElementById('w-icon-container');
+        iconBox.innerHTML = wxSvg(shape);
+        playWx(iconBox, 'scale(.6)', 450);
     }
     const kmh = Math.round(windSpeed);
     const [dirShort, dirName] = WIND_DIRS[Math.round(windDir / 45) % 8];
@@ -1321,9 +1368,13 @@ function renderWeather() {
     hub.classList.toggle('wind-warning', kmh >= 20 && kmh < 40);
     hub.classList.toggle('wind-danger', kmh >= 40);
     hub.title = `Đà Nẵng: ${label}, gió ${dirName} ${kmh} km/h`;
-    document.getElementById('w-temp').textContent = `${Math.round(temp)}°C`;
-    document.getElementById('w-wind-dir').textContent = dirShort;
-    document.getElementById('w-wind-speed').textContent = `${kmh} km/h`;
+    hub.dataset.sky = sky || (!isDay ? 'night' : kind === 'overcast' ? 'cloud' : 'sun');
+    hub.dataset.temp = temp >= 35 ? 'hot' : temp < 18 ? 'cold' : 'mild';
+    hub.style.setProperty('--sway', `${Math.max(0.6, 3.5 - kmh / 10)}s`);
+    // Nhiệt độ, hướng và tốc độ gió lật nhẹ khi đổi
+    setWxText('w-temp', `${Math.round(temp)}°C`);
+    setWxText('w-wind-dir', dirShort);
+    setWxText('w-wind-speed', `${kmh} km/h`);
     // windDir là hướng gió thổi TỚI TỪ; mũi tên chỉ chiều gió bay, xoay theo đường ngắn nhất
     windArrowDeg += (((windDir + 180 - windArrowDeg) % 360) + 540) % 360 - 180;
     document.getElementById('w-arrow').style.transform = `rotate(${windArrowDeg}deg)`;
