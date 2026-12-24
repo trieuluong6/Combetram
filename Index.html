@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="vi" class="paper-flip-pending">
+<head>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://combetram-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="menu.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js" crossorigin>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cơm Bé Trâm - Quản lý</title>
+    <!-- Critical startup hide: visibility cannot be overridden by the status pulse animation. -->
+    <style>
+    html.paper-flip-pending #weather-hub,
+    html.paper-flip-pending #presence-count,
+    html.paper-flip-pending #sound-toggle,
+    html.paper-flip-pending #dark-toggle,
+    html.paper-flip-pending #load-speed-widget,
+    html.paper-flip-pending #crowd-status,
+    html.paper-flip-pending .header-title,
+    html.paper-flip-pending #net-speed-widget,
+    html.paper-flip-pending #btc-ticker,
+    html.paper-flip-pending #oil-ticker,
+    html.paper-flip-pending .flip-clock-container > .flip-unit,
+    html.paper-flip-pending .flip-clock-container > .flip-colon { visibility: hidden !important; }
+    </style>
+    <link rel="stylesheet" href="style.css">
+    <style id="pos-print-page-style">@media print { @page { size: 58mm auto; margin: 0mm; } }</style>
+    <script>window.__paperFlipFailsafe = setTimeout(() => document.documentElement.classList.remove('paper-flip-pending'), 3000);</script>
+</head>
+<body>
+
+<div id="paper-flip-overlay" aria-hidden="true"></div>
+
+<div class="top-bar">
+    <div id="weather-hub" title="Thời tiết Đà Nẵng">
+        <span id="w-icon-container"></span>
+        <span id="w-temp">--°C</span>
+        <span class="weather-divider"></span>
+        <span class="w-wind">
+            <span class="w-dial"><svg class="wind-arrow" id="w-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4.5L5 21z"/></svg></span>
+            <span id="w-wind-dir"></span>
+            <span id="w-wind-speed">-- km/h</span>
+        </span>
+    </div>
+
+    <div class="top-bar-right">
+        <div id="offline-badge" class="hidden" role="status" aria-live="polite">⚠️ Mất mạng</div>
+        <div id="presence-count">
+            <span class="online-dot"></span>
+            👥 Online: <span id="online-val">1</span>
+        </div>
+        <button type="button" id="sound-toggle" data-action="toggle-sound" aria-label="Bật/tắt âm thanh thông báo" title="Bật/tắt âm thanh (bấm để thử loa)">🔊</button>
+        <button type="button" id="dark-toggle" data-action="toggle-dark" aria-label="Chuyển giao diện sáng/tối">🌙</button>
+    </div>
+</div>
+
+<div class="header-row">
+    <div class="side-widget side-left" id="load-speed-widget" title="Thời gian mở trang">
+        <span class="side-icon">⏱️</span>
+        <span id="load-speed-val">-- ms</span>
+    </div>
+
+    <div class="header-center">
+        <div class="status-container">
+            <div id="crowd-status" class="status-badge status-empty">
+                <span id="crowd-icon">🟢</span>
+                <span id="crowd-text">Vắng khách</span>
+            </div>
+        </div>
+
+        <div class="header-title">
+            <div class="signboard-body">
+                <span class="signboard-inner-frame" aria-hidden="true"></span>
+                <span class="sb-corner tl" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M1 11V1H11" stroke="currentColor" stroke-width="1.25"/><path d="M3.8 11V5.8H5.8V3.8H11" stroke="currentColor" stroke-width="1.05"/></svg></span>
+                <span class="sb-corner tr" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M1 11V1H11" stroke="currentColor" stroke-width="1.25"/><path d="M3.8 11V5.8H5.8V3.8H11" stroke="currentColor" stroke-width="1.05"/></svg></span>
+                <span class="sb-corner bl" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M1 11V1H11" stroke="currentColor" stroke-width="1.25"/><path d="M3.8 11V5.8H5.8V3.8H11" stroke="currentColor" stroke-width="1.05"/></svg></span>
+                <span class="sb-corner br" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M1 11V1H11" stroke="currentColor" stroke-width="1.25"/><path d="M3.8 11V5.8H5.8V3.8H11" stroke="currentColor" stroke-width="1.05"/></svg></span>
+
+                <span class="signboard-seal seal-yang" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="1.3" y="1.3" width="17.4" height="17.4" rx="1.6" stroke="currentColor" stroke-width="1.45"/>
+                        <path d="M4.8 6.5L10 4.3L15.2 6.5M5.6 9.3H14.4M10 6.8V15.4M6.3 11.7L8.5 14M13.7 11.7L11.5 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+                    </svg>
+                </span>
+
+                <span class="signboard-text">CƠM BÉ TRÂM</span>
+
+                <span class="signboard-seal seal-yin" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="1.5" y="1.5" width="17" height="17" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+                        <path d="M5 5.2H9.2V9.3H5V5.2ZM5 10.6H9.4V14.8H5V10.6ZM11 5.2H15.2M13.1 5.2V14.8M11 10H15" stroke="currentColor" stroke-width="1.45" stroke-linecap="square"/>
+                    </svg>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <button type="button" class="side-widget side-right net-inspector-btn" id="net-speed-widget" data-action="open-fb-inspector" aria-label="Mở bảng thông số Firebase" aria-haspopup="dialog" title="Thông số hoạt động Firebase (bấm để xem chi tiết)">
+        <span id="fb-health-dot" class="fb-health-dot is-ok" aria-hidden="true"></span>
+        <span class="side-icon">⇅</span>
+        <span id="net-down-val" class="net-val">↓0B</span>
+        <span class="net-divider"></span>
+        <span id="net-up-val" class="net-val">↑0B</span>
+    </button>
+</div>
+
+<div class="flip-clock-container">
+    <div class="ticker-item" id="btc-ticker" title="Bitcoin / USD">
+        <span class="ticker-label">BTC / USD</span>
+        <span class="ticker-value">--</span>
+        <span class="ticker-delta">• --%</span>
+    </div>
+
+    <div class="flip-unit">
+        <div class="flip-card" id="c-h1"><div class="card-half card-top">0</div><div class="card-half card-bottom">0</div><div class="card-flip-wing">0</div><div class="card-flip-wing-back">0</div></div>
+        <div class="flip-card" id="c-h2"><div class="card-half card-top">0</div><div class="card-half card-bottom">0</div><div class="card-flip-wing">0</div><div class="card-flip-wing-back">0</div></div>
+    </div>
+    <div class="flip-colon">:</div>
+    <div class="flip-unit">
+        <div class="flip-card" id="c-m1"><div class="card-half card-top">0</div><div class="card-half card-bottom">0</div><div class="card-flip-wing">0</div><div class="card-flip-wing-back">0</div></div>
+        <div class="flip-card" id="c-m2"><div class="card-half card-top">0</div><div class="card-half card-bottom">0</div><div class="card-flip-wing">0</div><div class="card-flip-wing-back">0</div></div>
+    </div>
+    <div class="flip-colon">:</div>
+    <div class="flip-unit">
+        <div class="flip-card" id="c-s1"><div class="card-half card-top">0</div><div class="card-half card-bottom">0</div><div class="card-flip-wing">0</div><div class="card-flip-wing-back">0</div></div>
+        <div class="flip-card" id="c-s2"><div class="card-half card-top">0</div><div class="card-half card-bottom">0</div><div class="card-flip-wing">0</div><div class="card-flip-wing-back">0</div></div>
+    </div>
+
+    <div class="ticker-item" id="oil-ticker" title="Dầu WTI / USD">
+        <span class="ticker-label">DẦU (WTI)</span>
+        <span class="ticker-value">--</span>
+        <span class="ticker-delta">• --%</span>
+    </div>
+</div>
+
+<div class="tables-container is-loading" id="tables-container" aria-busy="true">
+    <div class="table-card" id="tab-1" data-table="1"><strong><span class="table-badge" aria-hidden="true"></span>Bàn 1</strong><span class="table-price skeleton" id="sum-1">0đ</span><span class="table-meta" id="meta-1"></span><span class="table-time skeleton" id="time-1">⏱ 0 phút</span></div>
+    <div class="table-card" id="tab-2" data-table="2"><strong><span class="table-badge" aria-hidden="true"></span>Bàn 2</strong><span class="table-price skeleton" id="sum-2">0đ</span><span class="table-meta" id="meta-2"></span><span class="table-time skeleton" id="time-2">⏱ 0 phút</span></div>
+    <div class="table-card" id="tab-3" data-table="3"><strong><span class="table-badge" aria-hidden="true"></span>Bàn 3</strong><span class="table-price skeleton" id="sum-3">0đ</span><span class="table-meta" id="meta-3"></span><span class="table-time skeleton" id="time-3">⏱ 0 phút</span></div>
+    <div class="table-card" id="tab-4" data-table="4"><strong><span class="table-badge" aria-hidden="true"></span>Bàn 4</strong><span class="table-price skeleton" id="sum-4">0đ</span><span class="table-meta" id="meta-4"></span><span class="table-time skeleton" id="time-4">⏱ 0 phút</span></div>
+    <div class="table-card" id="tab-5" data-table="5"><strong><span class="table-badge" aria-hidden="true"></span>Bàn 5</strong><span class="table-price skeleton" id="sum-5">0đ</span><span class="table-meta" id="meta-5"></span><span class="table-time skeleton" id="time-5">⏱ 0 phút</span></div>
+    <div class="table-card" id="tab-6" data-table="6"><strong><span class="table-badge" aria-hidden="true"></span>Bàn 6</strong><span class="table-price skeleton" id="sum-6">0đ</span><span class="table-meta" id="meta-6"></span><span class="table-time skeleton" id="time-6">⏱ 0 phút</span></div>
+    <div class="table-card full-width" id="tab-7" data-table="7"><strong><span class="table-badge" aria-hidden="true"></span>BÀN TRONG HIÊN</strong><span class="table-price skeleton" id="sum-7">0đ</span><span class="table-meta" id="meta-7"></span><span class="table-time skeleton" id="time-7">⏱ 0 phút</span></div>
+    <div class="table-card half-width" id="tab-8" data-table="8"><strong><span class="table-badge" aria-hidden="true"></span>NGOÀI ĐƯỜNG (TRÁI)</strong><span class="table-price skeleton" id="sum-8">0đ</span><span class="table-meta" id="meta-8"></span><span class="table-time skeleton" id="time-8">⏱ 0 phút</span></div>
+    <div class="table-card half-width" id="tab-9" data-table="9"><strong><span class="table-badge" aria-hidden="true"></span>NGOÀI ĐƯỜNG (PHẢI)</strong><span class="table-price skeleton" id="sum-9">0đ</span><span class="table-meta" id="meta-9"></span><span class="table-time skeleton" id="time-9">⏱ 0 phút</span></div>
+</div>
+
+<div id="order-section" class="container" style="display:none;">
+    <div id="order-section-body" class="order-section-body">
+    <h3 id="table-title" style="text-align: center; margin-top:0; margin-bottom: 8px; color:var(--blue);"></h3>
+    <div id="menu-area">
+        <div id="menu-cat-nav" class="menu-cat-nav" aria-label="Nhảy nhanh nhóm món"></div>
+        <div id="menu-list"></div>
+        <button type="button" class="btn-action btn-checkout" id="btn-checkout" data-action="lock-bill" disabled aria-disabled="true"><span class="btn-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.3-1.5L14.4 21 12 19.5 9.6 21l-2.3-1.5L5 21V3z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/></svg></span><span class="btn-action-label">CHỐT ĐƠN &amp; XEM BILL</span></button>
+    </div>
+    <div id="bill-area" data-bill-lang="vi" style="display:none;">
+        <div class="printer-slot"></div>
+        <div class="bill-flip-shell" id="bill-flip-shell">
+            <div class="bill-flipper" id="bill-flipper">
+                <div class="bill-face bill-front" id="bill-face-front">
+                    <div class="bill-box">
+                        <div id="bill-list"></div>
+                        <div class="total-container" id="total-container">
+                            <div class="total-label-wrapper">
+                                <span id="txt-lang-flag"></span>
+                                <span id="txt-total-label">TỔNG</span>
+                            </div>
+                            <div class="arrow-container">
+                                <div class="arrow-shaft"></div>
+                                <div class="arrow-head"></div>
+                            </div>
+                            <span style="white-space: nowrap; flex-shrink: 0;"><span id="bill-total">0</span>đ</span>
+                        </div>
+                        <div class="bill-print-bar">
+                            <button type="button" id="btn-print-bill" class="btn-print-bill" data-action="open-print-preview" aria-label="Xem trước và in bill nhiệt" title="Xem trước &amp; in bill nhiệt">
+                                <span class="btn-print-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M6 9V3h12v6"/>
+                                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                        <rect x="6" y="14" width="12" height="7" rx="1"/>
+                                    </svg>
+                                </span>
+                                <span class="btn-print-label">IN BILL</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bill-face bill-back" id="bill-face-qr" aria-hidden="true">
+                    <div class="bill-box qr-bill-box" id="qr-bill-box">
+                        <div class="qr-loading-overlay" id="qr-loading-overlay" aria-hidden="true">
+                            <span class="qr-spinner"></span>
+                            <span>Đang tạo mã QR...</span>
+                        </div>
+                        <img id="payment-qr" src="payment-qr.png" alt="Mã QR thanh toán" decoding="async" fetchpriority="low" draggable="false">
+                        <div class="qr-fallback-note hidden" id="qr-fallback-note">QR tĩnh • Khách tự nhập số tiền</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="btn-action qr-toggle-btn btn-qr-paper" id="btn-qr-toggle" data-action="toggle-qr">
+            <span class="btn-action-icon" id="btn-qr-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1.2"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.2"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.2"/>
+                    <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>
+                </svg>
+            </span>
+            <span class="btn-action-label" id="btn-qr-label">MÃ QR</span>
+        </button>
+        <button type="button" class="btn-action btn-add-more" data-action="unlock-bill">
+            <span class="btn-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 8v8M8 12h8"/>
+                </svg>
+            </span>
+            <span class="btn-action-label">GỌI THÊM MÓN</span>
+        </button>
+        <button type="button" class="btn-action btn-pay-confirm" id="btn-pay-confirm" data-action="pay-bill">
+            <span class="btn-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M8.5 12.5l2.5 2.5 4.8-5.2"/>
+                </svg>
+            </span>
+            <span class="btn-action-label">XÁC NHẬN THANH TOÁN</span>
+        </button>
+        <div class="lang-grid" id="lang-grid">
+            <button type="button" class="lang-btn active-lang" data-lang="vi"><span>🇻🇳</span><span>VN</span></button>
+            <button type="button" class="lang-btn" data-lang="en"><span>🇺🇸</span><span>EN</span></button>
+            <button type="button" class="lang-btn" data-lang="fr"><span>🇫🇷</span><span>FR</span></button>
+            <button type="button" class="lang-btn" data-lang="kr"><span>🇰🇷</span><span>KR</span></button>
+            <button type="button" class="lang-btn" data-lang="jp"><span>🇯🇵</span><span>JP</span></button>
+            <button type="button" class="lang-btn" data-lang="th"><span>🇹🇭</span><span>TH</span></button>
+            <button type="button" class="lang-btn" data-lang="cn"><span>🇨🇳</span><span>CN</span></button>
+            <button type="button" class="lang-btn" data-lang="ru"><span>🇷🇺</span><span>RU</span></button>
+            <button type="button" class="lang-btn" data-lang="tw"><span>🇹🇼</span><span>TW</span></button>
+            <button type="button" class="lang-btn" data-lang="my"><span>🇲🇾</span><span>MY</span></button>
+            <button type="button" class="lang-btn" data-lang="id"><span>🇮🇩</span><span>ID</span></button>
+            <button type="button" class="lang-btn" data-lang="ph"><span>🇵🇭</span><span>PH</span></button>
+            <button type="button" class="lang-btn" data-lang="sg"><span>🇸🇬</span><span>SG</span></button>
+            <button type="button" class="lang-btn" data-lang="in"><span>🇮🇳</span><span>IN</span></button>
+            <button type="button" class="lang-btn" data-lang="fi"><span>🇫🇮</span><span>FI</span></button>
+            <button type="button" class="lang-btn" data-lang="se"><span>🇸🇪</span><span>SE</span></button>
+            <button type="button" class="lang-btn" data-lang="hu"><span>🇭🇺</span><span>HU</span></button>
+            <button type="button" class="lang-btn" data-lang="at"><span>🇦🇹</span><span>AT</span></button>
+            <button type="button" class="lang-btn" data-lang="de"><span>🇩🇪</span><span>DE</span></button>
+            <button type="button" class="lang-btn" data-lang="it"><span>🇮🇹</span><span>IT</span></button>
+            <button type="button" class="lang-btn" data-lang="nl"><span>🇳🇱</span><span>NL</span></button>
+            <button type="button" class="lang-btn" data-lang="be"><span>🇧🇪</span><span>BE</span></button>
+            <button type="button" class="lang-btn" data-lang="es"><span>🇪🇸</span><span>ES</span></button>
+            <button type="button" class="lang-btn" data-lang="pt"><span>🇵🇹</span><span>PT</span></button>
+        </div>
+    </div>
+    </div>
+</div>
+
+<button type="button" id="scroll-to-checkout" class="hidden" data-action="scroll-checkout" aria-label="Cuộn xuống nút chốt đơn" title="Cuộn xuống nút chốt đơn">
+    <span class="mini-cart-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M6 19.5h12"/></svg></span>
+</button>
+
+<div id="app-modal-backdrop" class="app-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
+    <div class="app-modal-card">
+        <div class="app-modal-title" id="app-modal-title">Xác nhận</div>
+        <div class="app-modal-message" id="app-modal-message"></div>
+        <div class="app-modal-actions">
+            <button type="button" id="app-modal-cancel" class="app-modal-btn app-modal-btn-cancel">Hủy</button>
+            <button type="button" id="app-modal-confirm" class="app-modal-btn app-modal-btn-confirm">Xác nhận</button>
+        </div>
+    </div>
+</div>
+<div id="fb-inspector-backdrop" class="app-modal-backdrop fb-inspector-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fb-inspector-title">
+    <div class="app-modal-card fb-inspector-card">
+        <div class="fbi-header">
+            <div class="fbi-title-wrap">
+                <span id="fbi-header-dot" class="fb-health-dot is-ok" aria-hidden="true"></span>
+                <span class="fbi-title" id="fb-inspector-title">Thông số hệ thống &amp; Firebase</span>
+            </div>
+            <button type="button" id="fb-inspector-close" class="fbi-close-btn" aria-label="Đóng bảng thông số">✕</button>
+        </div>
+
+        <div class="fbi-body">
+            <section class="fbi-section">
+                <div class="fbi-sec-head">
+                    <span>1. Hàng đợi đồng bộ (Sync Queue)</span>
+                    <span id="fbi-queue-badge" class="fbi-pill is-ok">An toàn</span>
+                </div>
+                <div class="fbi-grid">
+                    <div class="fbi-row">
+                        <span class="fbi-label">Chưa lên server</span>
+                        <span class="fbi-val" id="fbi-queue-total">0 tác vụ</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Chi tiết theo bàn</span>
+                        <span class="fbi-val" id="fbi-queue-detail">0 chờ · 0 đang gửi</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Đệm dội ngược (Echo)</span>
+                        <span class="fbi-val" id="fbi-echo-buffer">0 chờ xác nhận</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Khóa &amp; Thu tiền</span>
+                        <span class="fbi-val" id="fbi-lock-guards">Không có khóa</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Nạp gốc &amp; Treo lâu nhất</span>
+                        <span class="fbi-val" id="fbi-queue-init-oldest">Gốc: 3/3 nhánh · Treo: 0.0s</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="fbi-section">
+                <div class="fbi-sec-head">
+                    <span>2. Độ trễ &amp; Kết nối (Write RTT)</span>
+                    <span id="fbi-conn-pill" class="fbi-pill is-ok">Online</span>
+                </div>
+                <div class="fbi-grid">
+                    <div class="fbi-row">
+                        <span class="fbi-label">Ghi trực tiếp (set/update)</span>
+                        <span class="fbi-val" id="fbi-direct-rtt">--</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Giao dịch món (transaction)</span>
+                        <span class="fbi-val" id="fbi-tx-rtt">--</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Rớt mạng / Lệch giờ server</span>
+                        <span class="fbi-val" id="fbi-link-meta">0 lần · --</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Mở trang (TTFB / DOM)</span>
+                        <span class="fbi-val" id="fbi-nav-timing">--</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Mạng ước tính (Browser)</span>
+                        <span class="fbi-val" id="fbi-net-info">--</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="fbi-section">
+                <div class="fbi-sec-head">
+                    <span>3. Lưu lượng &amp; Phiên (Payload)</span>
+                </div>
+                <div class="fbi-grid">
+                    <div class="fbi-row">
+                        <span class="fbi-label">Bán hàng (orders/locked/times)</span>
+                        <span class="fbi-val" id="fbi-sales-traffic">↓0B / ↑0B · 0 lượt</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Đồng bộ (sessions)</span>
+                        <span class="fbi-val" id="fbi-rt-traffic">↓0B / ↑0B · 0 lượt</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Sức khỏe phiên</span>
+                        <span class="fbi-val" id="fbi-session-health">1 hoạt động / 1 node</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="fbi-section">
+                <div class="fbi-sec-head">
+                    <span>4. Hiệu năng trình duyệt (RAM &amp; CPU)</span>
+                    <span id="fbi-perf-badge" class="fbi-pill is-ok">Mượt</span>
+                </div>
+                <div class="fbi-grid">
+                    <div class="fbi-row">
+                        <span class="fbi-label">Bộ nhớ RAM (JS Heap)</span>
+                        <span class="fbi-val" id="fbi-ram-usage">--</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">CPU &amp; Luồng chính</span>
+                        <span class="fbi-val" id="fbi-cpu-load">--</span>
+                    </div>
+                    <div class="fbi-row">
+                        <span class="fbi-label">Tác vụ nặng (&gt;50ms)</span>
+                        <span class="fbi-val" id="fbi-long-tasks">0 lần</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="fbi-section fbi-error-section">
+                <div class="fbi-sec-head">
+                    <span>5. Nhật ký lỗi gần nhất</span>
+                    <span id="fbi-error-count" class="fbi-muted-tag">0 lỗi</span>
+                </div>
+                <div id="fbi-error-list" class="fbi-error-list">
+                    <div class="fbi-error-empty">Chưa ghi nhận lỗi trong phiên này</div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<div id="print-preview-backdrop" class="app-modal-backdrop print-preview-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="print-preview-title">
+    <div class="app-modal-card print-preview-card">
+        <div class="pp-header">
+            <div class="pp-title-wrap">
+                <span class="pp-title-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9V3h12v6"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="7" rx="1"/>
+                    </svg>
+                </span>
+                <span class="pp-title" id="print-preview-title">Xem trước in bill</span>
+            </div>
+            <button type="button" id="print-preview-close" class="fbi-close-btn" aria-label="Đóng xem trước in bill">✕</button>
+        </div>
+
+        <div class="pp-controls">
+            <div class="pp-width-group" role="group" aria-label="Khổ giấy in nhiệt">
+                <button type="button" class="pp-width-btn is-active" data-print-width="58" aria-pressed="true">58mm</button>
+                <button type="button" class="pp-width-btn" data-print-width="80" aria-pressed="false">80mm</button>
+            </div>
+            <label class="pp-qr-toggle" for="print-include-qr">
+                <input type="checkbox" id="print-include-qr" checked>
+                <span>Kèm VietQR</span>
+            </label>
+        </div>
+
+        <div id="print-status-note" class="pp-status-note hidden" role="status" aria-live="polite"></div>
+
+        <div class="pp-viewport" id="print-preview-viewport">
+            <div id="print-preview-paper" class="pos-receipt pos-receipt-preview" data-print-width="58" data-bill-lang="vi"></div>
+        </div>
+
+        <div class="pp-actions">
+            <button type="button" id="print-preview-cancel" class="app-modal-btn app-modal-btn-cancel">Đóng</button>
+            <button type="button" id="print-preview-confirm" class="app-modal-btn pp-btn-print">
+                <span class="btn-action-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9V3h12v6"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="7" rx="1"/>
+                    </svg>
+                </span>
+                <span id="print-preview-confirm-label">IN NGAY</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="print-receipt" class="pos-receipt" data-print-width="58" data-bill-lang="vi" aria-hidden="true"></div>
+
+<div id="app-toast-container" class="app-toast-container" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
