@@ -3,7 +3,7 @@
 // ID khả dụng tiếp theo khi thêm món mới: 44 (nhớ cập nhật đồng bộ trong dict.js).
 export const menu = [
   {
-    cat: "MÓN ĐẶC BIỆT / ĐỒ TRỘN",
+    cat: "MÓN CHÍNH / CƠM - MÌ - MIẾN",
     items: [
       { id: 1, name: "Cơm sườn + trứng", price: 40000 },
       { id: 2, name: "Cơm gà xé", price: 40000 },
@@ -21,7 +21,7 @@ export const menu = [
     ]
   },
   {
-    cat: "MÓN ĂN KÈM / ĐỒ HẤP",
+    cat: "CHÁO & HẢI SẢN",
     items: [
       { id: 14, name: "Cháo nghêu", price: 40000 },
       { id: 15, name: "Cháo bò", price: 40000 },
@@ -37,7 +37,7 @@ export const menu = [
     cat: "MÓN THÊM",
     items: [
       { id: 22, name: "Trứng thêm", price: 10000 },
-      { id: 23, name: "Canh khổ qua thêm", price: 10000 },
+      { id: 23, name: "Canh khổ qua thịt bằm thêm", price: 10000 },
       { id: 24, name: "Ram chả giò (1 cái)", price: 10000 },
       { id: 25, name: "Sườn nướng thêm", price: 25000 },
       { id: 26, name: "Đùi gà chiên mắm thêm", price: 30000 },
@@ -45,12 +45,12 @@ export const menu = [
       { id: 40, name: "Cơm thêm", price: 5000 },
       { id: 28, name: "Đùi gà xối mỡ thêm", price: 40000 },
       { id: 41, name: "Bò xào rau củ thêm", price: 50000 },
-      { id: 42, name: "Dĩa rau nhỏ", price: 30000 },
-      { id: 43, name: "Dĩa rau lớn", price: 50000 }
+      { id: 42, name: "Dĩa rau nhỏ (xào/luộc)", price: 30000 },
+      { id: 43, name: "Dĩa rau lớn (xào/luộc)", price: 50000 }
     ]
   },
   {
-    cat: "NƯỚC UỐNG (DRINKING WATER)",
+    cat: "NƯỚC UỐNG (DRINKS)",
     items: [
       { id: 29, name: "Nước ngọt các loại", price: 15000 },
       { id: 30, name: "Bò húc", price: 20000 },
